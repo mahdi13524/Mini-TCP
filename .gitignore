@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.env
+
+/mission_history.json
+/flight_records.json
+/mission_history.tmp
+/flight_records.tmp
+/verification/
+/dashboard/
+recv_*
+
+.DS_Store
+Thumbs.db
