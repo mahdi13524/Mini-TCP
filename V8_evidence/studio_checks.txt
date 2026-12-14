@@ -1,0 +1,4 @@
+PASS S1: targeted live loss/corruption, real recovery, snapshots, independently matching hashes
+PASS S2: raw file reconstruction matches actual saved byte count
+PASS S3: temporary receiver input outage, actual receiver discards and recovery
+PASS S4: official T1 executes in Test Center; real transcript available

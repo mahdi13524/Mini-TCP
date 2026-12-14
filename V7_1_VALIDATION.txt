@@ -1,0 +1,7 @@
+V7.1 scheduling robustness patch
+Changes: minitcp/control.py, minitcp/transfer.py, tests/test_protocol.py, minitcp/studio.html; README and new evidence.
+Original verify.py unchanged.
+Linux: B2 passed four consecutive runs; final transcript shows GBN 45 retransmissions, SR exactly 1 and both MATCH.
+Linux: 19/19 protocol unit/integration tests passed, including a new queued-ACK scheduling regression.
+Full acceptance rerun was interrupted after T4 (T1–T4 PASS); no new full-suite result is claimed. Earlier bundled results refer to the prior version.
+Windows/Python 3.15 not independently tested. User's original full B2 transcript was not available, so exact cause of that failure is not established.

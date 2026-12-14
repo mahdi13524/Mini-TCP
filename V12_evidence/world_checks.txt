@@ -1,0 +1,8 @@
+PASS failover: both UDP routes and intact file
+PASS multipath: both UDP routes
+PASS adaptive: three probes and selected transfer
+PASS traffic: actual background UDP delivery
+PASS QoS: two queue disciplines
+PASS detective: all three real fault types and grading
+PASS world: actual DATA and ACK events
+PASS flight recorder: persisted and restored traces

@@ -1,0 +1,8 @@
+38 buttons and initial mission loaded
+PASS all 38 tabs selected
+PASS demo through UI
+PASS sequence SVG
+PASS forensic chain
+PASS archive download
+PASS language
+PASS no page JS errors

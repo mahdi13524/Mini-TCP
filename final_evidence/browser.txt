@@ -1,0 +1,7 @@
+PASS 28 tabs
+PASS shared language
+PASS real multi UI
+PASS designer and retained fairness
+PASS scenario save/load/delete
+PASS global focus mode
+PASS no JavaScript errors

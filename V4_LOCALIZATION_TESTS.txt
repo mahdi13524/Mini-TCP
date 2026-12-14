@@ -1,0 +1,45 @@
+V4 localization verification
+
+test_bad_sends_do_not_open_a_socket (tests.test_protocol.ConsoleTests.test_bad_sends_do_not_open_a_socket) ... ok
+test_empty_file_all_modes (tests.test_protocol.LoopbackTests.test_empty_file_all_modes) ... ok
+test_karn_skips_retransmitted_only_segment (tests.test_protocol.LoopbackTests.test_karn_skips_retransmitted_only_segment) ... ok
+test_lost_third_handshake_leg (tests.test_protocol.LoopbackTests.test_lost_third_handshake_leg) ... ok
+test_raw_all_lost_and_delayed_last_chunk (tests.test_protocol.LoopbackTests.test_raw_all_lost_and_delayed_last_chunk) ... ok
+test_receiver_disappears_during_data (tests.test_protocol.LoopbackTests.test_receiver_disappears_during_data) ... ok
+test_repeated_setup_controls_are_idempotent (tests.test_protocol.LoopbackTests.test_repeated_setup_controls_are_idempotent) ... ok
+test_sr_bounded_window_and_sequence_wrap (tests.test_protocol.LoopbackTests.test_sr_bounded_window_and_sequence_wrap) ... ok
+test_time_wait_answers_repeated_fin (tests.test_protocol.LoopbackTests.test_time_wait_answers_repeated_fin) ... ok
+test_total_data_loss_stops_at_retry_limit (tests.test_protocol.LoopbackTests.test_total_data_loss_stops_at_retry_limit) ... ok
+test_raw_reorder_duplicate_and_missing_middle (tests.test_protocol.ReassemblyTests.test_raw_reorder_duplicate_and_missing_middle) ... ok
+test_sr_reserves_one_gap_and_releases_in_order (tests.test_protocol.ReassemblyTests.test_sr_reserves_one_gap_and_releases_in_order) ... ok
+test_checksum_vector_and_every_serialized_field (tests.test_protocol.WireAndControlTests.test_checksum_vector_and_every_serialized_field) ... ok
+test_faults_reproducible_across_send_orders (tests.test_protocol.WireAndControlTests.test_faults_reproducible_across_send_orders) ... ok
+test_jacobson_estimator_uses_previous_mean (tests.test_protocol.WireAndControlTests.test_jacobson_estimator_uses_previous_mean) ... ok
+test_probability_and_delay_input (tests.test_protocol.WireAndControlTests.test_probability_and_delay_input) ... ok
+test_relative_sequence_wrap (tests.test_protocol.WireAndControlTests.test_relative_sequence_wrap) ... ok
+test_reno_and_tahoe (tests.test_protocol.WireAndControlTests.test_reno_and_tahoe) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 21.050s
+
+OK
+
+BATTLE raw: MISMATCH, 64 attempts, 1106.34 KiB/s
+BATTLE stop_and_wait: MATCH, 69 attempts, 26.76 KiB/s
+BATTLE gbn: MATCH, 80 attempts, 73.86 KiB/s
+BATTLE sr: MATCH, 69 attempts, 112.30 KiB/s
+PASS U1: four real UDP transfers; matching seed; reliable modes MATCH
+PASS U2: 407 actual observations, two drops, ACKs, receiver arrivals, MATCH
+PASS U6: independent live Sender/Receiver consoles, distinct UDP endpoints, DATA/ACK and receiver save logs
+PASS U7: Packet Inspector exposes raw 32-bit fields, 17-byte header, checksum, window and payload preview
+PASS U3: probabilities changed live; 23 retransmissions; MATCH; delay change rejected
+PASS U4: stop cancels transfer and releases receiver
+PASS U5: invalid parameters rejected
+PASS 7/7 Ultimate checks
+
+Browser checks (Chromium; test harness forwards API to actual local UDP lab because direct browser localhost navigation is restricted in this environment):
+PASS FA/EN and RTL/LTR; switching during actual UDP transfer; MATCH; both consoles; filter value preserved; storage write (test storage shim).
+PASS replay language switch and TIMEOUT filter preserved.
+PASS live dashboard feed and phase/status localization.
+Native Windows execution and actual browser storage persistence across reloads not tested here.
+T1-T10 full acceptance suite not rerun; V3 reports retained.

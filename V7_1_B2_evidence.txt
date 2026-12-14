@@ -1,0 +1,148 @@
+Mini-TCP over UDP | Actual process transcripts and independent checks
+Python 3.13.5 | platform linux | file sample.bin: 512000 bytes
+SHA-256: ffcd2d3b73169aafd7f8c6527c7a49c37e9cd7b1a63b6d87b393329667f2c5f0
+The verifier uses an isolated local UDP port. Interactive default: 9000.
+Network timings and rates depend on the machine.
+
+=================================================================
+B2 | Paired GBN/SR; first attempt of segment 19 lost
+=================================================================
+Sender console
+Mini-TCP Sender ready.
+Enter command: compare_arq sample.bin 0.05 20
+[CHANNEL] seed=2026 explicit first-attempt faults={19: 'loss'}
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[LOSS] Seq #19 dropped by channel
+[PHASE] Congestion avoidance
+[FAST_RTX] 3 dup ACKs for Seq #19 -> [RETRANSMIT] Seq #19 (cwnd=11.09 MSS, ssthresh=8.09 MSS)
+[PHASE] Congestion avoidance
+[FAST_RTX] 3 dup ACKs for Seq #20 -> [RETRANSMIT] Seq #20 (cwnd=7.05 MSS, ssthresh=4.05 MSS)
+[PHASE] Congestion avoidance
+[TIMEOUT] Seq #21 -> [RETRANSMIT] Window Seq #21..#41 (cwnd reset to 1 MSS)
+[TIMEOUT] Seq #21 -> [RETRANSMIT] Window Seq #21..#41 (cwnd reset to 1 MSS)
+[PHASE] Congestion avoidance
+[FAST_RTX] 3 dup ACKs for Seq #42 -> [RETRANSMIT] Seq #42 (cwnd=6.36 MSS, ssthresh=3.36 MSS)
+[PHASE] Congestion avoidance
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : gbn
+Status          : OK
+File            : sample.bin (512000 bytes)
+Packets Sent    : 557 (Retransmissions: 45, FastRtx: 3, Timeouts: 2)
+Completion Time : 1.5624 s
+Throughput      : 348.14 KiB/s | Goodput: 320.01 KiB/s
+Final EstRTT    : 40.38 ms | Final RTO: 65.00 ms
+Integrity       : MATCH
+[CHANNEL] seed=2026 explicit first-attempt faults={19: 'loss'}
+[CONN] SYN -> SYN-ACK -> ACK (ESTABLISHED)
+[LOSS] Seq #19 dropped by channel
+[PHASE] Congestion avoidance
+[TIMEOUT] Seq #19 (RTO = 120.0 ms) -> [RETRANSMIT] Only Seq #19
+[PHASE] Congestion avoidance
+[CONN] FIN -> ACK -> FIN -> ACK (TIME_WAIT -> CLOSED)
+Mode            : sr
+Status          : OK
+File            : sample.bin (512000 bytes)
+Packets Sent    : 513 (Retransmissions: 1, FastRtx: 0, Timeouts: 1)
+Completion Time : 1.2840 s
+Throughput      : 390.17 KiB/s | Goodput: 389.41 KiB/s
+Final EstRTT    : 40.29 ms | Final RTO: 120.00 ms
+Integrity       : MATCH
+Comparison seed: 2026 | loss=0.05 | one-way delay=20 ms
+GBN   -> Completion Time: 1.5624 s | Goodput: 320.01 KiB/s | Retransmissions: 45
+SR    -> Completion Time: 1.2840 s | Goodput: 389.41 KiB/s | Retransmissions: 1
+Enter command: exit
+Bye.
+
+Receiver console
+Mini-TCP Receiver ready on port 49213.
+[OUT_OF_ORDER] Expected Seq #19, got #20 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #21 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #22 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #23 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #24 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #25 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #26 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #27 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #28 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #29 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #30 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #31 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #32 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #33 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #19, got #34 -> discarded, resent ACK #19
+[OUT_OF_ORDER] Expected Seq #20, got #35 -> discarded, resent ACK #20
+[OUT_OF_ORDER] Expected Seq #20, got #36 -> discarded, resent ACK #20
+[OUT_OF_ORDER] Expected Seq #20, got #37 -> discarded, resent ACK #20
+[OUT_OF_ORDER] Expected Seq #20, got #38 -> discarded, resent ACK #20
+[OUT_OF_ORDER] Expected Seq #20, got #39 -> discarded, resent ACK #20
+[OUT_OF_ORDER] Expected Seq #20, got #40 -> discarded, resent ACK #20
+[OUT_OF_ORDER] Expected Seq #20, got #41 -> discarded, resent ACK #20
+[DUPLICATE] Seq #21 already accepted -> ACK repeated
+[DUPLICATE] Seq #22 already accepted -> ACK repeated
+[DUPLICATE] Seq #23 already accepted -> ACK repeated
+[DUPLICATE] Seq #24 already accepted -> ACK repeated
+[DUPLICATE] Seq #25 already accepted -> ACK repeated
+[DUPLICATE] Seq #26 already accepted -> ACK repeated
+[DUPLICATE] Seq #27 already accepted -> ACK repeated
+[DUPLICATE] Seq #28 already accepted -> ACK repeated
+[DUPLICATE] Seq #29 already accepted -> ACK repeated
+[DUPLICATE] Seq #30 already accepted -> ACK repeated
+[DUPLICATE] Seq #31 already accepted -> ACK repeated
+[DUPLICATE] Seq #32 already accepted -> ACK repeated
+[DUPLICATE] Seq #33 already accepted -> ACK repeated
+[DUPLICATE] Seq #34 already accepted -> ACK repeated
+[DUPLICATE] Seq #35 already accepted -> ACK repeated
+[DUPLICATE] Seq #36 already accepted -> ACK repeated
+[DUPLICATE] Seq #37 already accepted -> ACK repeated
+[DUPLICATE] Seq #38 already accepted -> ACK repeated
+[DUPLICATE] Seq #39 already accepted -> ACK repeated
+[DUPLICATE] Seq #40 already accepted -> ACK repeated
+[DUPLICATE] Seq #41 already accepted -> ACK repeated
+[DUPLICATE] Seq #42 already accepted -> ACK repeated
+Saved recv_sample.bin (512000 bytes).
+[BUFFER] Seq #20 held for #19 -> individual ACK #20
+[BUFFER] Seq #21 held for #19 -> individual ACK #21
+[BUFFER] Seq #22 held for #19 -> individual ACK #22
+[BUFFER] Seq #23 held for #19 -> individual ACK #23
+[BUFFER] Seq #24 held for #19 -> individual ACK #24
+[BUFFER] Seq #25 held for #19 -> individual ACK #25
+[BUFFER] Seq #26 held for #19 -> individual ACK #26
+[BUFFER] Seq #27 held for #19 -> individual ACK #27
+[BUFFER] Seq #28 held for #19 -> individual ACK #28
+[BUFFER] Seq #29 held for #19 -> individual ACK #29
+[BUFFER] Seq #30 held for #19 -> individual ACK #30
+[BUFFER] Seq #31 held for #19 -> individual ACK #31
+[BUFFER] Seq #32 held for #19 -> individual ACK #32
+[BUFFER] Seq #33 held for #19 -> individual ACK #33
+[BUFFER] Seq #34 held for #19 -> individual ACK #34
+[BUFFER] Seq #35 held for #19 -> individual ACK #35
+[BUFFER] Seq #36 held for #19 -> individual ACK #36
+[BUFFER] Seq #37 held for #19 -> individual ACK #37
+[BUFFER] Seq #38 held for #19 -> individual ACK #38
+[BUFFER] Seq #39 held for #19 -> individual ACK #39
+[BUFFER] Seq #40 held for #19 -> individual ACK #40
+[BUFFER] Seq #41 held for #19 -> individual ACK #41
+[BUFFER] Seq #42 held for #19 -> individual ACK #42
+[BUFFER] Seq #43 held for #19 -> individual ACK #43
+[BUFFER] Seq #44 held for #19 -> individual ACK #44
+[BUFFER] Seq #45 held for #19 -> individual ACK #45
+[BUFFER] Seq #46 held for #19 -> individual ACK #46
+[BUFFER] Seq #47 held for #19 -> individual ACK #47
+[BUFFER] Seq #48 held for #19 -> individual ACK #48
+[BUFFER] Seq #49 held for #19 -> individual ACK #49
+[BUFFER] Seq #50 held for #19 -> individual ACK #50
+[BUFFER] Seq #51 held for #19 -> individual ACK #51
+[BUFFER] Seq #52 held for #19 -> individual ACK #52
+[BUFFER] Seq #53 held for #19 -> individual ACK #53
+[BUFFER] Seq #54 held for #19 -> individual ACK #54
+[BUFFER] Seq #55 held for #19 -> individual ACK #55
+[BUFFER] Seq #56 held for #19 -> individual ACK #56
+[BUFFER] Seq #57 held for #19 -> individual ACK #57
+[BUFFER] Seq #58 held for #19 -> individual ACK #58
+[BUFFER] Seq #59 held for #19 -> individual ACK #59
+[BUFFER] Seq #60 held for #19 -> individual ACK #60
+[BUFFER] Seq #61 held for #19 -> individual ACK #61
+[BUFFER] Seq #62 held for #19 -> individual ACK #62
+Saved recv_sample.bin (512000 bytes).
+
+[verified] PASS B2

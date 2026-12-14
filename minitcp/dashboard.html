@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini-TCP · Transfer monitor</title>
+<style>
+:root {
+    color-scheme:light;
+    --ink:#132f34;
+    --muted:#49646a;
+    --paper:#f2f4ed;
+    --card:#fffef9;
+    --line:#d5dfd7;
+    --green:#006e60;
+    --mint:#b1efcf;
+    --orange:#af5423;
+    --red:#af3e48;
+    --mono:Consolas,"Liberation Mono",monospace;
+}
+* {
+    box-sizing:border-box;
+}
+body {
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font:15px/1.45 "Segoe UI",Arial,sans-serif;
+}
+header {
+    background:#153b3b;
+    color:#fff;
+    min-height:60px;
+    display:flex;
+    align-items:center;
+    padding:12px max(22px,calc((100vw - 1350px)/2));
+    gap:12px;
+}
+.brand {
+    font-weight:720;
+    letter-spacing:-.04em;
+    font-size:21px;
+    white-space:nowrap;
+}
+.brandmark {
+    width:28px;
+    height:21px;
+    position:relative;
+}
+.brandmark:before,.brandmark:after {
+    content:"";
+    position:absolute;
+    width:18px;
+    height:11px;
+    border:2px solid var(--mint);
+    transform:skew(-20deg);
+    left:1px;
+    top:1px;
+}
+.brandmark:after {
+    left:8px;
+    top:7px;
+    background:#153b3b;
+}
+.topdesc {
+    color:#c4dbd3;
+    border-left:1px solid #60807a;
+    padding-left:14px;
+    font-size:13px;
+}
+.badge {
+    margin-left:auto;
+    display:inline-flex;
+    gap:8px;
+    align-items:center;
+    font:12px var(--mono);
+    color:#e3f4e8;
+}
+.badge:before {
+    content:"";
+    width:8px;
+    height:8px;
+    background:var(--mint);
+    border-radius:50%;
+}
+.badge.live:before {
+    box-shadow:0 0 0 4px #446e60;
+}
+main {
+    max-width:1400px;
+    margin:auto;
+    padding:29px 25px 36px;
+}
+.intro {
+    display:flex;
+    align-items:end;
+    justify-content:space-between;
+    gap:15px;
+    margin-bottom:20px;
+}
+h1 {
+    font-size:clamp(30px,4vw,52px);
+    letter-spacing:-.055em;
+    line-height:1.1;
+    margin:0 0 8px;
+    font-weight:650;
+}
+h2 {
+    margin:0;
+    color:var(--ink);
+    font-weight:650;
+    font-size:19px;
+    letter-spacing:-.025em;
+}
+.meta,.secondary {
+    color:var(--muted);
+    font-size:13px;
+}
+.meta,.numeric {
+    font-family:var(--mono);
+    font-variant-numeric:tabular-nums;
+}
+.metrics {
+    border:1px solid var(--line);
+    border-radius:12px;
+    overflow:hidden;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    background:var(--card);
+    margin-bottom:16px;
+}
+.metric {
+    padding:15px 20px 13px;
+    border-right:1px solid var(--line);
+    min-width:0;
+}
+.metric:last-child {
+    border:0;
+}
+.metric:first-child {
+    background:#deefe1;
+}
+.metric .name {
+    color:var(--muted);
+    font-weight:600;
+    font-size:13px;
+}
+.metric strong {
+    display:inline-block;
+    font:600 clamp(22px,3vw,37px)/1.25 var(--mono);
+    letter-spacing:-.07em;
+    margin-top:4px;
+}
+.unit {
+    font:12px var(--mono);
+    margin-left:6px;
+    color:var(--muted);
+}
+.layout {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(280px,.43fr);
+    gap:16px;
+    align-items:stretch;
+}
+.panel {
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--card);
+    min-width:0;
+}
+.panelhead {
+    display:flex;
+    gap:15px;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+}
+.plots {
+    padding:19px 19px 10px;
+}
+.plotbox+.plotbox {
+    border-top:1px solid var(--line);
+    padding-top:15px;
+}
+.legend {
+    display:flex;
+    gap:14px;
+    color:var(--muted);
+    font-size:12px;
+}
+.legend span:before {
+    content:"";
+    display:inline-block;
+    width:19px;
+    margin-right:5px;
+    vertical-align:middle;
+    border-top:3px solid var(--green);
+}
+.legend .threshold:before {
+    border-color:var(--orange);
+    border-top-style:dashed;
+}
+.plot {
+    width:100%;
+    display:block;
+    height:188px;
+}
+.plot.small {
+    height:125px;
+}
+.axis {
+    fill:var(--muted);
+    font:10px var(--mono);
+}
+.events {
+    padding:18px 15px;
+    display:flex;
+    flex-direction:column;
+    min-height:360px;
+}
+.event-list {
+    margin-top:9px;
+    max-height:350px;
+    overflow:auto;
+    scrollbar-width:thin;
+}
+.event {
+    width:100%;
+    display:grid;
+    grid-template-columns:53px 1fr;
+    gap:5px;
+    text-align:left;
+    align-items:baseline;
+    background:transparent;
+    color:var(--ink);
+    border:0;
+    border-top:1px solid var(--line);
+    border-radius:0;
+    padding:7px 5px;
+    cursor:pointer;
+    font:12px/1.35 "Segoe UI",Arial,sans-serif;
+}
+.event:hover,.event.current {
+    background:#e3f0e5;
+}
+.event time {
+    font:11px var(--mono);
+    color:var(--muted);
+}
+.evtname {
+    font:600 10px var(--mono);
+    letter-spacing:.025em;
+    display:block;
+    margin-bottom:2px;
+    color:var(--green);
+}
+.event.failure .evtname {
+    color:var(--red);
+}
+.event.recovery .evtname {
+    color:var(--orange);
+}
+.controls {
+    padding:15px 18px;
+    margin:16px 0;
+    display:flex;
+    gap:10px;
+    align-items:center;
+    flex-wrap:wrap;
+}
+.controls strong {
+    font-size:15px;
+}
+.controls input {
+    accent-color:var(--green);
+    min-width:120px;
+    flex:1;
+}
+.btn,select {
+    font:600 13px "Segoe UI",Arial,sans-serif;
+    border:1px solid #acbfb4;
+    border-radius:6px;
+    background:var(--card);
+    color:var(--ink);
+    padding:7px 11px;
+    cursor:pointer;
+}
+.btn.primary {
+    background:var(--green);
+    color:white;
+    border-color:var(--green);
+}
+.btn:hover,select:hover {
+    filter:brightness(.95);
+}
+button:focus-visible,input:focus-visible,select:focus-visible {
+    outline:3px solid #439698;
+    outline-offset:2px;
+}
+.foot {
+    display:flex;
+    justify-content:space-between;
+    gap:14px;
+    flex-wrap:wrap;
+    margin-top:14px;
+    color:var(--muted);
+    font:12px var(--mono);
+}
+#phase {
+    font:13px var(--mono);
+    color:var(--green);
+}
+[hidden] {
+    display:none!important;
+}
+.empty {
+    padding:15px 4px;
+    color:var(--muted);
+    font-size:13px;
+}
+#scrubtime {
+    font:12px var(--mono);
+    min-width:70px;
+}
+@media(max-width:850px) {
+    .layout {
+        grid-template-columns:1fr;
+    }
+    .events {
+        min-height:0;
+    }
+    .event-list {
+        max-height:260px;
+    }
+}
+@media(max-width:600px) {
+    main {
+        padding:20px 12px;
+    }
+    .metrics {
+        grid-template-columns:1fr 1fr;
+    }
+    .metric {
+        padding:12px;
+    }
+    .metric:nth-child(2) {
+        border-right:0;
+    }
+    .metric:nth-child(-n+2) {
+        border-bottom:1px solid var(--line);
+    }
+    .topdesc {
+        display:none;
+    }
+    .intro {
+        align-items:start;
+        flex-direction:column;
+        gap:2px;
+    }
+    .plots {
+        padding:14px 9px 5px;
+    }
+    .controls {
+        padding:10px;
+    }
+    .controls strong {
+        width:100%;
+    }
+    .controls input {
+        order:5;
+        flex-basis:65%;
+    }
+}
+</style>
+<style id="minitcp-language-style">
+#language-switch{display:inline-flex;align-items:center;flex-shrink:0;gap:3px;padding:4px;border:1px solid #536b80;border-radius:10px;background:#102234;margin-inline-start:auto}#language-switch button{border:0;border-radius:6px;padding:7px 12px;color:#dcebf8;background:transparent;font:600 13px/1.5 system-ui,Tahoma,sans-serif;cursor:pointer}#language-switch button[aria-pressed="true"]{background:#39dfbd;color:#08241f}html[lang=fa] body{font-family:Tahoma,"Segoe UI",Arial,sans-serif}html[lang=fa] h1,html[lang=fa] .eyebrow,html[lang=fa] .console-title,html[lang=fa] .brand{letter-spacing:normal}html[lang=fa] nav button{text-align:right}html[lang=fa] .console-line,html[lang=fa] .event,html[lang=fa] .console-endpoint,html[lang=fa] .inspect-cell b,html[lang=fa] svg,html[lang=fa] input[type=range],html[lang=fa] #seed,html[lang=fa] .metrics b{direction:ltr;unicode-bidi:isolate}html[lang=fa] .console-text,html[lang=fa] .event span{unicode-bidi:plaintext;text-align:start}html[lang=fa] .console-title small{letter-spacing:normal}html[lang=fa] .inspect-cell small{line-height:1.6}html[lang=fa] #detail,html[lang=fa] #summary,html[lang=fa] #inspectMessage{unicode-bidi:plaintext}html[lang=fa] #file,html[lang=fa] #position,html[lang=fa] #clock{unicode-bidi:plaintext}header{flex-wrap:wrap} @media(max-width:600px){#language-switch{margin-inline-start:0}}
+</style></head>
+<body>
+<header><span class="brandmark" aria-hidden="true"></span><span class="brand">Mini-TCP</span><span class="topdesc">UDP transport lab</span><span id="badge" class="badge">Waiting</span></header>
+<main>
+<section class="intro"><div><h1 id="title">Transfer monitor</h1><div id="file" class="meta">Waiting for a sender command</div></div><div id="phase"></div></section>
+<section class="metrics" aria-label="Measurements at the current cursor">
+<div class="metric"><div class="name">Congestion window</div><strong id="cwnd">—</strong><span class="unit">MSS</span></div>
+<div class="metric"><div class="name">Slow-start threshold</div><strong id="thresh">—</strong><span class="unit">MSS</span></div>
+<div class="metric"><div class="name">Mean throughput</div><strong id="rate">—</strong><span class="unit">KiB/s</span></div>
+<div class="metric"><div class="name">Receive window</div><strong id="rwnd">—</strong><span class="unit">B</span></div></section>
+<section id="controls" class="controls panel" hidden aria-label="Replay controls"><strong>Replay</strong><button class="btn primary" id="play">Play</button>
+<button class="btn" id="prev" title="Previous protocol event" aria-label="Previous event">‹ Event</button>
+<button class="btn" id="next" title="Next protocol event" aria-label="Next event">Event ›</button><input id="slider" type="range" min="0" max="10000" value="10000" aria-label="Replay time"><span id="scrubtime"></span><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></section>
+<div class="layout"><section class="plots panel"><div class="plotbox"><div class="panelhead"><h2>Congestion control</h2><div class="legend"><span>cwnd</span><span class="threshold">ssthresh</span></div></div><svg id="wndplot" class="plot" role="img" aria-label="Congestion window and threshold over time"></svg></div><div class="plotbox"><div class="panelhead"><h2>Data throughput</h2><span class="secondary">KiB/s · cumulative mean</span></div><svg id="rateplot" class="plot small" role="img" aria-label="Measured throughput over time"></svg></div></section>
+<section class="events panel"><div class="panelhead"><h2>Protocol events</h2><select id="filter" aria-label="Filter events"><option value="">All events</option><option>LOSS</option><option>CORRUPT</option><option>REORDER</option><option>FAST_RTX</option><option>TIMEOUT</option><option>FLOW</option><option>PHASE</option></select></div><div id="eventlist" class="event-list"></div></section></div>
+<div class="foot"><span id="integrity"></span><span id="clock"></span></div></main>
+<script>
+"use strict";
+
+const recording = __CAPTURE__;
+const replay = recording !== null;
+const byId = id => document.getElementById(id);
+const namespace = "http://www.w3.org/2000/svg";
+
+let state = {meta: {status: "Waiting"}, points: [], events: []};
+let cursor = 0;
+let playing = false;
+let lastFrame = 0;
+let selectedEvent = -1;
+
+const format = (number, digits = 1) =>
+    number.toLocaleString("en-US", {maximumFractionDigits: digits});
+const seconds = time => time.toFixed(3) + " s";
+const meanRate = point => point[0] > 0 ? point[4] / 1024 / point[0] : 0;
+const duration = () => state.points.length ? state.points[state.points.length - 1][0] : 0;
+
+function sampleAtOrBefore(time) {
+    const points = state.points;
+    let low = 0;
+    let high = points.length;
+    while (low < high) {
+        const middle = (low + high) >> 1;
+        if (points[middle][0] <= time) low = middle + 1;
+        else high = middle;
+    }
+    return Math.max(0, low - 1);
+}
+
+function svgElement(tag, attributes, text) {
+    const element = document.createElementNS(namespace, tag);
+    for (const [name, value] of Object.entries(attributes)) {
+        element.setAttribute(name, value);
+    }
+    if (text !== undefined) element.textContent = text;
+    return element;
+}
+
+function drawChart(id, showRate, hasCongestionControl) {
+    const svg = byId(id);
+    const width = Math.max(240, svg.clientWidth);
+    const height = svg.clientHeight;
+    const left = 46, right = width - 13, top = 12, bottom = height - 25;
+    const points = state.points;
+    const timeSpan = duration() || 1;
+    const series = showRate ? [meanRate] : [];
+    if (!showRate && hasCongestionControl) {
+        series.push(point => point[1] / 1000, point => point[2] / 1000);
+    }
+    let maximum = 1;
+    for (const point of points) {
+        for (const measure of series) maximum = Math.max(maximum, measure(point));
+    }
+    const unit = Math.pow(10, Math.floor(Math.log10(maximum / 3)));
+    const tick = Math.ceil(maximum / 3 / unit) * unit;
+    const x = time => left + time / timeSpan * (right - left);
+    const y = value => bottom - value / (3 * tick) * (bottom - top);
+
+    svg.setAttribute("viewBox", [0, 0, width, height].join(" "));
+    svg.replaceChildren();
+    for (let index = 0; index <= 3; index++) {
+        const value = tick * index;
+        svg.append(
+            svgElement("line", {x1: left, x2: right, y1: y(value), y2: y(value), stroke: "#e0e6df"}),
+            svgElement("text", {x: left - 6, y: y(value) + 3, "text-anchor": "end", class: "axis"}, format(value))
+        );
+    }
+    for (let index = 0; index <= 4; index++) {
+        const time = index / 4 * timeSpan;
+        const anchor = index === 4 ? "end" : (index === 0 ? "start" : "middle");
+        svg.append(svgElement("text", {x: x(time), y: height - 6, "text-anchor": anchor, class: "axis"},
+                              format(time, 2) + "s"));
+    }
+    series.forEach((measure, index) => {
+        if (!points.length) return;
+        let path = "M" + x(points[0][0]).toFixed(1) + " " + y(measure(points[0])).toFixed(1);
+        // Keep full resolution in the recording; limit only the displayed line.
+        const stride = Math.max(1, Math.floor(points.length / (width * 2)));
+        for (let i = 1; i < points.length; i++) {
+            if (i % stride && i !== points.length - 1) continue;
+            const xx = x(points[i][0]).toFixed(1);
+            const yy = y(measure(points[i])).toFixed(1);
+            path += showRate ? " L" + xx + " " + yy : " H" + xx + " V" + yy;
+        }
+        svg.append(svgElement("path", {
+            d: path, fill: "none", stroke: index ? "#b4622b" : "#087365",
+            "stroke-width": index ? 1.6 : 2.3, "stroke-dasharray": index ? "6 4" : "none"
+        }));
+    });
+    if (!series.length && points.length) {
+        svg.append(svgElement("text", {x: (left + right) / 2, y: (top + bottom) / 2,
+                               "text-anchor": "middle", class: "axis"},
+                              "Congestion control is inactive in this mode"));
+    }
+    if (replay && points.length) {
+        svg.append(svgElement("line", {x1: x(cursor), x2: x(cursor), y1: top, y2: bottom,
+                                      stroke: "#405769", "stroke-dasharray": "3 4"}));
+    }
+}
+
+function stopPlayback() {
+    playing = false;
+    byId("play").textContent = "Play";
+}
+
+function jumpToEvent(index) {
+    if (!replay || index < 0 || index >= state.events.length) return;
+    stopPlayback();
+    selectedEvent = index;
+    const time = state.events[index][0];
+    const sample = sampleAtOrBefore(time);
+    const points = state.points;
+    // Protocol messages are logged just before their updated state snapshot.
+    const nextPoint = points[sample + 1];
+    cursor = points[sample] && points[sample][0] < time && nextPoint ? nextPoint[0] : time;
+    cursor = Math.min(duration(), cursor);
+    draw();
+}
+
+function filteredEvents() {
+    const filter = byId("filter").value;
+    return state.events.map((event, index) => [event, index])
+        .filter(([event]) => !filter || filter === event[1]);
+}
+
+function drawEvents() {
+    const list = byId("eventlist");
+    const scroll = list.scrollTop;
+    const rows = filteredEvents().reverse().slice(0, 220);
+    list.replaceChildren();
+    for (const [event, index] of rows) {
+        const [time, kind, message] = event;
+        const row = document.createElement(replay ? "button" : "div");
+        row.className = "event";
+        if (index === selectedEvent) row.classList.add("current");
+        if (["TIMEOUT", "LOSS", "CORRUPT"].includes(kind)) row.classList.add("failure");
+        if (kind === "FAST_RTX") row.classList.add("recovery");
+        if (replay) row.onclick = () => jumpToEvent(index);
+
+        const stamp = document.createElement("time");
+        stamp.textContent = time.toFixed(3) + "s";
+        const description = document.createElement("span");
+        const label = document.createElement("span");
+        label.className = "evtname";
+        label.textContent = kind;
+        description.append(label, document.createTextNode(message));
+        row.append(stamp, description);
+        list.append(row);
+    }
+    if (!rows.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No matching events.";
+        list.append(empty);
+    }
+    list.scrollTop = scroll;
+}
+
+function draw(refreshEvents = true) {
+    const meta = state.meta;
+    const point = state.points.length ? state.points[sampleAtOrBefore(cursor)] : null;
+    const cc = ["gbn", "sr"].includes(meta.mode);
+    const label = meta.name ? [meta.name, format(meta.size, 0) + " B", meta.mode,
+                              cc ? meta.cc.toUpperCase() : ""].filter(Boolean).join("  /  ")
+                            : "Waiting for a sender command";
+    byId("file").textContent = label;
+    byId("badge").textContent = (replay ? "Replay · " : "") + (meta.status || "Waiting");
+    byId("badge").className = "badge" + (meta.status === "Transferring" ? " live" : "");
+    byId("phase").textContent = point ? point[6] : "";
+    byId("cwnd").textContent = point && cc ? format(point[1] / 1000, 2) : "—";
+    byId("thresh").textContent = point && cc ? format(point[2] / 1000, 2) : "—";
+    byId("rwnd").textContent = point ? format(point[3], 0) : "—";
+    byId("rate").textContent = point ? format(meanRate(point)) : "—";
+    byId("integrity").textContent = meta.integrity ? "Final integrity: " + meta.integrity +
+        "   /   Retransmissions: " + meta.retx + "   /   Fast: " + meta.fast : "";
+    byId("clock").textContent = point ? "Elapsed " + seconds(cursor) + "   /   " +
+        format(point[5], 0) + " B confirmed" : "";
+    byId("slider").value = duration() ? Math.round(cursor / duration() * 10000) : 0;
+    byId("scrubtime").textContent = seconds(cursor);
+    drawChart("wndplot", false, cc);
+    drawChart("rateplot", true, cc);
+    if (refreshEvents) drawEvents();
+}
+
+function stepEvent(direction) {
+    const matches = filteredEvents().filter(([event, index]) => {
+        if (selectedEvent >= 0) return direction > 0 ? index > selectedEvent : index < selectedEvent;
+        return direction > 0 ? event[0] > cursor : event[0] < cursor;
+    });
+    if (matches.length) {
+        jumpToEvent((direction > 0 ? matches[0] : matches[matches.length - 1])[1]);
+    }
+}
+
+function animate(now) {
+    if (!playing) return;
+    cursor = Math.min(duration(), cursor + (now - lastFrame) / 1000 * Number(byId("speed").value));
+    lastFrame = now;
+    draw(false);
+    if (cursor >= duration()) stopPlayback();
+    else requestAnimationFrame(animate);
+}
+
+byId("slider").oninput = () => {
+    stopPlayback();
+    selectedEvent = -1;
+    cursor = Number(byId("slider").value) / 10000 * duration();
+    draw();
+};
+byId("next").onclick = () => stepEvent(1);
+byId("prev").onclick = () => stepEvent(-1);
+byId("filter").onchange = drawEvents;
+byId("play").onclick = () => {
+    if (playing) {
+        stopPlayback();
+        return;
+    }
+    if (cursor >= duration()) cursor = 0;
+    selectedEvent = -1;
+    drawEvents();
+    playing = true;
+    byId("play").textContent = "Pause";
+    lastFrame = performance.now();
+    requestAnimationFrame(animate);
+};
+window.addEventListener("resize", () => draw(false));
+
+window.miniTCPFeed = data => {
+    state = data;
+    cursor = duration();
+    draw();
+};
+
+if (replay) {
+    state = recording;
+    cursor = duration();
+    byId("title").textContent = "Transfer replay";
+    document.title = "Mini-TCP · Transfer replay";
+    byId("controls").hidden = false;
+    draw();
+} else {
+    draw();
+    let pending = false;
+    function poll() {
+        if (pending) return;
+        pending = true;
+        const script = document.createElement("script");
+        script.src = "live_state.js?v=" + Date.now();
+        script.onload = script.onerror = () => {
+            pending = false;
+            script.remove();
+        };
+        document.body.appendChild(script);
+    }
+    poll();
+    setInterval(poll, 240);
+}
+</script>
+<script id="minitcp-i18n">
+(()=>{'use strict';
+const exact={"Mini-TCP · Transfer monitor": "Mini-TCP · پایش انتقال", "MINI-TCP / ULTIMATE EDITION": "MINI-TCP / نسخه نهایی V4", "Network Command Center": "مرکز فرماندهی شبکه", "Live UDP endpoints · dual protocol consoles · packet-level inspection": "ارتباط واقعی UDP، کنسول‌های مستقل و تحلیل دقیق بسته‌ها", "● LOCAL LAB": "● آزمایشگاه محلی", "● RUNNING REAL UDP": "● انتقال واقعی UDP در جریان", "● LAB OFFLINE": "● ارتباط با آزمایشگاه قطع است", "01 / Network Battle": "۰۱ / رقابت پروتکل‌ها", "Four protocols. One channel model.": "چهار پروتکل، یک مدل کانال مشترک", "02 / Packet Journey": "۰۲ / سفر بسته‌ها", "Follow individual packet attempts.": "مسیر هر تلاش ارسال بسته را دنبال کنید.", "03 / Chaos Lab": "۰۳ / آزمایشگاه اختلال", "Change faults while transferring.": "خطاهای شبکه را هنگام انتقال تغییر دهید.", "Battle settings": "تنظیمات رقابت", "Connecting…": "در حال اتصال…", "Perfect": "شبکه بی‌خطا", "Unstable Wi-Fi": "وای‌فای ناپایدار", "Satellite": "ارتباط ماهواره‌ای", "Extreme": "اختلال شدید", "Protocol": "پروتکل", "Packet loss": "اتلاف بسته", "Bit corruption": "خرابی بیت", "Reordering": "جابه‌جایی ترتیب", "One-way delay": "تأخیر یک‌طرفه", "Fault seed": "بذر تصادفی خطا (Seed)", "Blank = random": "خالی = تصادفی", "Start battle": "شروع رقابت", "Apply live faults": "اعمال زنده خطاها", "Stop": "توقف", "All data transfers use the original Mini-TCP implementation. Each lane uses an isolated localhost receiver and output directory; temporary received files are removed after the run. No Internet required.": "تمام انتقال‌ها با هسته اصلی Mini-TCP انجام می‌شوند. هر مسیر گیرنده محلی و پوشه خروجی مستقل دارد؛ فایل‌های موقت پس از آزمایش حذف می‌شوند. اینترنت لازم نیست.", "Protocol race": "رقابت پروتکل‌ها", "Select settings and start a real experiment.": "تنظیمات را انتخاب و یک آزمایش واقعی را آغاز کنید.", "Packet Journey": "سفر بسته‌ها", "Real observations: outgoing attempts at channel entry, checksum-valid arrivals at receiver, incoming replies at sender. Motion is illustrative, not measured flight time.": "مشاهدات واقعی: تلاش ارسال در ورودی کانال، دریافت بسته با جمع کنترلی معتبر در گیرنده و دریافت پاسخ در فرستنده. حرکت بسته نمایشی است و زمان واقعی عبور نیست.", "SENDER": "فرستنده", "RECEIVER": "گیرنده", "UDP endpoint": "نقطه ارتباط UDP", "UNRELIABLE CHANNEL": "کانال ناپایدار", "Awaiting packet observations": "در انتظار ثبت بسته‌ها", "Play": "پخش", "Pause": "مکث", "‹ Event": "رویداد قبلی", "Event ›": "رویداد بعدی", "Follow live": "دنبال کردن زنده", "Following live": "در حال دنبال کردن زنده", "No event selected": "رویدادی انتخاب نشده است", "0 events": "۰ رویداد", "Faults / recovery / control": "خطاها / بازیابی / کنترل", "All packets & events": "تمام بسته‌ها و رویدادها", "Dropped data": "بسته‌های حذف‌شده", "Corruption": "خرابی بسته", "Retransmissions": "ارسال‌های مجدد", "Incoming replies": "پاسخ‌های دریافتی", "Receiver arrivals": "بسته‌های ورودی گیرنده", "Receiver replies": "پاسخ‌های گیرنده", "Checksum rejects": "بسته‌های ردشده به دلیل Checksum", "LIVE ENDPOINT TELEMETRY": "پایش زنده دو طرف ارتباط", "Two real UDP endpoints · independent event streams": "دو نقطه واقعی UDP با جریان مستقل رویدادها", "Export session report ↓": "دریافت گزارش نشست ↓", "SENDER CONSOLE": "کنسول فرستنده", "TRANSMIT / ACK / RETRY": "ارسال / ACK / ارسال مجدد", "Waiting for a sender session…": "در انتظار نشست فرستنده…", "Sender-side socket observations and protocol decisions · live stream": "مشاهدات سوکت و تصمیم‌های پروتکل در فرستنده — زنده", "RECEIVER CONSOLE": "کنسول گیرنده", "UDP LISTENER / CHECKSUM / FILE SINK": "دریافت UDP / جمع کنترلی / ذخیره فایل", "Waiting for a receiver session…": "در انتظار نشست گیرنده…", "Receiver-side UDP arrivals, checksum decisions, ACK replies and saved-file status": "دریافت UDP، بررسی Checksum، پاسخ ACK و وضعیت ذخیره فایل", "Packet Inspector": "تحلیلگر بسته‌ها", "Select an event to inspect": "یک رویداد را برای بررسی انتخاب کنید", "Direction": "جهت انتقال", "Packet / Flags": "بسته / پرچم‌ها", "Sequence (relative)": "شماره ترتیب (نسبی)", "ACK (relative)": "شماره ACK (نسبی)", "Raw Sequence · 32-bit": "شماره ترتیب اصلی · ۳۲ بیت", "Raw ACK · 32-bit": "شماره ACK اصلی · ۳۲ بیت", "Receive Window": "پنجره دریافت", "Checksum": "جمع کنترلی (Checksum)", "Checksum status": "وضعیت جمع کنترلی", "Header size": "اندازه سرآیند", "Payload size": "اندازه داده", "Attempt / Delay": "تلاش / تأخیر", "Payload preview · first 16 bytes": "پیش‌نمایش داده · ۱۶ بایت اول", "Packet fields are populated from the selected real protocol observation.": "فیلدهای بسته از رویداد واقعی انتخاب‌شده استخراج می‌شوند.", "Real simultaneous transfers with an identical seed and identical fault probabilities. Raw progress measures attempted bytes; reliable lanes measure acknowledged bytes.": "انتقال‌های هم‌زمان واقعی با بذر و احتمال خطای یکسان. پیشرفت UDP خام بر اساس بایت‌های تلاش‌شده و پروتکل‌های مطمئن بر اساس بایت‌های تأییدشده است.", "Same seed + segment + attempt yields the same injected faults across modes. Wall-clock rates also reflect local CPU scheduling.": "بذر، شماره قطعه و شماره تلاش یکسان، خطای تزریقی یکسان ایجاد می‌کنند. نرخ واقعی به زمان‌بندی پردازنده هم وابسته است.", "Journey settings": "تنظیمات سفر بسته‌ها", "Controlled packet experiment": "آزمایش کنترل‌شده بسته‌ها", "A real transfer with a first-attempt drop near the middle (up to packet 96) and at the final packet.": "انتقال واقعی با حذف اولین تلاش یک بسته میانی (حداکثر بسته ۹۶) و بسته پایانی.", "Start journey": "شروع سفر بسته‌ها", "The fault plan replaces the probability sliders for this experiment. Select a slower delay for a more visible demo.": "در این آزمایش برنامه خطای هدفمند جایگزین احتمال‌ها می‌شود. برای نمایش بهتر تأخیر بیشتری انتخاب کنید.", "Chaos settings": "تنظیمات اختلال", "Live fault experiment": "آزمایش زنده خطاها", "Watch recovery and adjust loss, corruption and reordering on future DATA attempts.": "بازیابی را مشاهده کنید و احتمال حذف، خرابی و جابه‌جایی تلاش‌های بعدی DATA را تغییر دهید.", "Start transfer": "شروع انتقال", "One-way delay is fixed at connection setup. During a run you can apply new probabilities without changing delay.": "تأخیر یک‌طرفه هنگام ایجاد اتصال ثابت می‌شود. حین اجرا می‌توانید احتمال‌های خطا را بدون تغییر تأخیر اعمال کنید.", "Goodput": "نرخ داده مفید (Goodput)", "Goodput (at finish)": "نرخ مفید در پایان", "ACK goodput est.": "برآورد نرخ مفید تأییدشده", "Time": "زمان", "Checksum-valid arrival at receiver (not necessarily accepted)": "ورود بسته با Checksum معتبر به گیرنده (نه لزوماً پذیرش)", "Receiver rejected a corrupt packet": "گیرنده بسته خراب را رد کرد", "Dropped in channel": "بسته در کانال حذف شد", "Corrupted attempt (not a verified delivery)": "تلاش ارسال خراب (تحویل تأیید نشده)", "Receiver response queued toward Sender": "پاسخ گیرنده در صف ارسال به فرستنده", "Incoming packet observed at sender": "بسته ورودی در فرستنده ثبت شد", "Outgoing attempt · not proof of delivery": "تلاش ارسال؛ به معنی تحویل نیست", "Waiting for endpoint packets…": "در انتظار بسته‌های ارتباط…", "Run an experiment to start this endpoint…": "برای فعال شدن این نقطه، آزمایشی اجرا کنید…", "No matching events yet": "هنوز رویداد مطابق فیلتر وجود ندارد", "SENDER → RECEIVER": "فرستنده → گیرنده", "RECEIVER → SENDER": "گیرنده → فرستنده", "SENDER → CHANNEL": "فرستنده → کانال", "(empty)": "خالی", "UDP transport lab": "آزمایشگاه انتقال UDP", "Waiting": "در انتظار", "Transfer monitor": "پایش انتقال", "Waiting for a sender command": "در انتظار دستور فرستنده", "Congestion window": "پنجره ازدحام", "Slow-start threshold": "آستانه شروع آهسته", "Mean throughput": "میانگین نرخ انتقال", "Receive window": "پنجره دریافت", "Replay": "بازپخش", "Transfer replay": "بازپخش انتقال", "Congestion control": "کنترل ازدحام", "Data throughput": "نرخ انتقال داده", "KiB/s · cumulative mean": "KiB/s · میانگین تجمعی", "Protocol events": "رویدادهای پروتکل", "All events": "تمام رویدادها", "Congestion control is inactive in this mode": "کنترل ازدحام در این حالت غیرفعال است", "No matching events.": "رویدادی مطابق فیلتر وجود ندارد.", "Slow start": "شروع آهسته (Slow Start)", "Slow Start": "شروع آهسته (Slow Start)", "Congestion avoidance": "اجتناب از ازدحام (CA)", "Congestion Avoidance": "اجتناب از ازدحام (CA)", "Fast recovery": "بازیابی سریع (FR)", "Fast Recovery": "بازیابی سریع (FR)", "Transferring": "در حال انتقال", "Measurements at the current cursor": "اندازه‌گیری‌ها در زمان انتخاب‌شده", "Replay controls": "کنترل‌های بازپخش", "Previous protocol event": "رویداد قبلی پروتکل", "Previous event": "رویداد قبلی", "Next protocol event": "رویداد بعدی پروتکل", "Next event": "رویداد بعدی", "Replay time": "زمان بازپخش", "Playback speed": "سرعت بازپخش", "Congestion window and threshold over time": "تغییر پنجره ازدحام و آستانه در زمان", "Measured throughput over time": "نرخ انتقال اندازه‌گیری‌شده در زمان", "Filter events": "فیلتر رویدادها", "Packet path from sender to receiver": "مسیر بسته از فرستنده به گیرنده", "Packet event index": "شماره رویداد بسته", "Event filter": "فیلتر رویدادها", "Independent live endpoint consoles": "کنسول‌های زنده مستقل", "Request failed": "درخواست ناموفق بود", "Mini-TCP Ultimate | Network Command Center": "Mini-TCP Ultimate | مرکز فرماندهی شبکه", "Mini-TCP · Transfer replay": "Mini-TCP · بازپخش انتقال", "LOSS": "LOSS", "CORRUPT": "CORRUPT", "REORDER": "REORDER", "FAST_RTX": "FAST_RTX", "TIMEOUT": "TIMEOUT", "FLOW": "FLOW", "PHASE": "PHASE"}, phrases=[["UDP datagram received from ", "دیتاگرام UDP دریافت‌شده از "], ["UDP reply to ", "پاسخ UDP به "], [" · queued delay ", " · تأخیر صف "], [" payload bytes", " بایت داده"], ["Checksum rejected at receiver; header sequence hint ", "Checksum در گیرنده رد شد؛ شماره احتمالی سرآیند "], [" (not trusted)", " (غیرقابل اعتماد)"], [" missing ", " مفقود "], [" packets", " بسته"], ["Highest goodput among verified MATCH runs: ", "بیشترین نرخ مفید در انتقال‌های سالم (MATCH): "], ["No verified MATCH run. Seed ", "هیچ انتقال سالم تأیید نشد. بذر: "], ["Experiment finished · seed ", "آزمایش پایان یافت · بذر: "], ["Running · seed ", "در حال اجرا · بذر: "], ["BEST GOODPUT (MATCH)", "بیشترین نرخ مفید (MATCH)"], ["Saved bytes", "بایت‌های ذخیره‌شده"], ["Attempted bytes", "بایت‌های تلاش‌شده"], ["Acknowledged bytes", "بایت‌های تأییدشده"], [" fast retransmit events", " رویداد ارسال مجدد سریع"], [" timeouts", " انقضای زمان"], [" attempts", " تلاش"], [" throughput ", " نرخ انتقال "], [" · seed ", " · بذر "], [" filtered events", " رویداد فیلترشده"], [" recorded observations", " مشاهده ثبت‌شده"], [" omitted after capture limit", " رویداد حذف‌شده پس از سقف ثبت"], [" time relative to experiment launch", " زمان نسبی از آغاز آزمایش"], ["See event details", "جزئیات رویداد را ببینید"], ["ACK field ", "فیلد ACK "], [" · attempt ", " · تلاش "], [" dropped before UDP socket", " حذف پیش از سوکت UDP"], [" bit flipped before UDP socket", " تغییر بیت پیش از سوکت UDP"], [" observed at sender", " ثبت در فرستنده"], [" checksum valid at receiver (not necessarily accepted)", " Checksum معتبر در گیرنده (نه لزوماً پذیرش)"], [" queued on sender channel", " در صف کانال فرستنده"], [" · scheduled ", " · زمان‌بندی "], [" · queued ", " · در صف "], [" received at sender", " دریافت در فرستنده"], ["UDP listener bound at ", "گیرنده UDP فعال در "], ["UDP socket bound at ", "سوکت UDP فعال در "], ["Peer receiver is ", "نشانی گیرنده: "], ["Receiver saved and verified ", "گیرنده ذخیره و تأیید کرد: "], ["Live settings: ", "تنظیمات زنده: "], ["already accepted -> ACK repeated", "قبلاً پذیرفته شده؛ ACK تکرار شد"], ["Expected Seq ", "شماره مورد انتظار "], [", got ", "، دریافت شد "], [" -> discarded, resent ACK ", " ← رد شد؛ ارسال دوباره ACK "], ["outside available receive window", "خارج از پنجره دریافت مجاز"], [" held for ", " در بافر تا رسیدن "], [" -> individual ACK ", " ← ACK مستقل "], ["corrupted -> packet discarded.", "خراب است؛ بسته رد شد."], ["Datagram or file rejected: ", "دیتاگرام یا فایل رد شد: "], ["confirmed after retransmission", "پس از ارسال مجدد تأیید شد"], ["Receiver advertised rwnd = ", "گیرنده rwnd را اعلام کرد: "], [" -> pausing data transmission", " ← توقف ارسال داده"], [" -> resuming transmission", " ← ادامه ارسال"], ["Sending Zero Window Probe...", "ارسال کاوش پنجره صفر (ZWP)…"], ["3 dup ACKs for Seq ", "۳ ACK تکراری برای بسته "], ["cwnd reset to 1 MSS", "بازنشانی cwnd به 1 MSS"], ["Repeated FIN during TIME_WAIT -> ACK again", "FIN تکراری در TIME_WAIT؛ ارسال دوباره ACK"], [" dropped by channel", " در کانال حذف شد"], [" bit flipped by channel", " بیت بسته در کانال تغییر کرد"], [" delayed behind ", " با تأخیر پس از "], ["Final integrity: ", "صحت نهایی فایل: "], ["Retransmissions: ", "ارسال مجدد: "], ["Fast: ", "ارسال سریع: "], ["Elapsed ", "زمان سپری‌شده "], [" B confirmed", " بایت تأییدشده"], ["Replay · ", "بازپخش · "], [" bytes", " بایت"], [" SIDE · ", " · طرف ارتباط · "]];
+const key='minitcp-ui-language-v4'; let lang='en';
+try{lang=localStorage.getItem(key)==='fa'?'fa':'en'}catch(_){}
+const original=new WeakMap(),attrs=new WeakMap();
+function tr(s){if(lang!=='fa'||!s.trim())return s;const trimmed=s.trim();if(Object.hasOwn(exact,trimmed))return s.replace(trimmed,exact[trimmed]);let v=s.replace(/^Saved (.+) \((.+)\)\.$/, 'فایل $1 ذخیره شد ($2).');for(const [a,b] of phrases)v=v.split(a).join(b);return v;}
+function translateText(n){if(!n.parentElement||n.parentElement.closest('script,style,#language-switch,[data-raw]'))return;let rec=original.get(n);if(!rec||n.data!==rec.last)rec={source:n.data,last:n.data};const next=tr(rec.source);rec.last=next;original.set(n,rec);if(n.data!==next)n.data=next;}
+function translateElement(el){if(el.nodeType!==1||el.closest('script,style,#language-switch,[data-raw]'))return;if(el.tagName==='OPTION'&&!el.hasAttribute('value'))el.setAttribute('value',el.textContent);let rec=attrs.get(el)||{};for(const a of ['aria-label','title','placeholder']){const now=el.getAttribute(a);if(now===null)continue;let r=rec[a];if(!r||r.last!==now)r={source:now,last:now};r.last=tr(r.source);rec[a]=r;if(now!==r.last)el.setAttribute(a,r.last);}attrs.set(el,rec);}
+function walk(node){if(node.nodeType===3){translateText(node);return;}if(node.nodeType!==1)return;if(node.closest('script,style,#language-switch,[data-raw]'))return;translateElement(node);const w=document.createTreeWalker(node,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode;if(n.nodeType===3)translateText(n);else translateElement(n);}}
+const observer=new MutationObserver(records=>{observer.disconnect();for(const r of records){if(r.type==='characterData')translateText(r.target);else for(const n of r.addedNodes)walk(n);}observe();});
+function observe(){observer.observe(document.body,{subtree:true,childList:true,characterData:true});}
+const switcher=document.createElement('div');switcher.id='language-switch';switcher.dir='ltr';switcher.setAttribute('role','group');switcher.setAttribute('aria-label','Language / زبان');switcher.innerHTML='<button type="button" data-lang="fa" lang="fa">فارسی</button><button type="button" data-lang="en" lang="en">English</button>';document.querySelector('header').append(switcher);
+function setLanguage(value){observer.disconnect();lang=value;try{localStorage.setItem(key,lang)}catch(_){}document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';document.documentElement.dataset.language=lang;for(const b of switcher.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.lang===lang));walk(document.documentElement);observe();}
+switcher.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b)setLanguage(b.dataset.lang);});setLanguage(lang);
+})();
+</script></body>
+</html>

@@ -1,0 +1,8 @@
+V6 validation (Linux test environment)
+PASS: 18/18 core unittest tests.
+PASS: JavaScript loaded in Chromium with no page errors during tested flows.
+PASS: Real 128000-byte UDP controlled journey; MATCH; 20 retransmissions in final browser test.
+PASS: Four-protocol experiment completed; four lanes displayed.
+PASS: Persian/English switching; legacy Journey navigation; pause motion.
+Browser loaded HTML using a test bridge forwarding requests to real localhost API because direct browser navigation was blocked by the test environment.
+Not verified: native Windows browser launch, fullscreen interaction, all formal T1-T10/B1-B4 rerun for V6.

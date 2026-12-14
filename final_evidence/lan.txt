@@ -1,0 +1,1 @@
+PASS: independent receiver on non-loopback IPv4, remote report and disk bytes MATCH (120000 bytes)

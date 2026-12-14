@@ -1,0 +1,39 @@
+Mini-TCP Ultimate V12 — Virtual Network OS
+==========================================
+Fresh Linux verification:
+- 14/14 university acceptance checks (T1–T10, B1–B4).
+- 19/19 core tests; 7/7 Ultimate; 4/4 Studio; 7/7 Engineering;
+  6/6 Advanced; 3/3 Research (60 original checks in total).
+- 9 V11 integration checks and 8 V12 backend checks passed.
+- Regression Center ran all nine suites through the local HTTP API:
+  77/77 checks, and its own orchestration check passed. Counting the
+  orchestration check once gives 78 verification cases, not another 77.
+- V12 tests verify actual UDP failover, both multipath relays, adaptive
+  probes, background delivery, FIFO/priority comparison, all three detective
+  fault types, observed DATA/ACK, and archive persistence.
+- Chromium: all 48 module selections, opening two tool windows,
+  minimize/restore/maximize, failover execution, 3D rotate/zoom/replay,
+  detective scoring, recorder download, audio enable/mute, shared language.
+  No page JavaScript errors in the final browser run. Browser testing used
+  a srcdoc/fetch bridge to the actual local Python API; direct browser
+  navigation to localhost is restricted in the test environment.
+- The mandatory protocol and original official verifier files are byte
+  identical to V11. No personal identifiers appear in dashboard HTML.
+
+Evidence: V12_evidence/. Official root transcripts and charts are fresh.
+V11_evidence/ and earlier validation files are historical.
+
+Limitations: not tested on Windows or physical two-machine LAN in this
+revision. Not every individual UI control of every module was exercised.
+Browser audio enable/mute was exercised, not physical speaker output.
+Virtual desktop is a browser workspace, not a real OS; one experiment at a
+time. 3D uses Canvas perspective projection, not WebGL. Failover is a
+controlled forward-path outage with timer-based detection, not real routing
+protocol convergence. Both paths use actual loopback UDP relay sockets.
+Traffic generator and QoS shape the shared forward queue, not reverse ACKs.
+Background generation duration can differ between trials if transfers finish
+sooner. Adaptive selection is based on measured short probes, not a universal
+optimum. Recorder is capped at 30 V12 experiments, with bounded event traces.
+Animation and audio sample observed events; they are not full packet captures.
+Technical terms may remain English. Grading and actual team contributions
+are not established by automated tests.

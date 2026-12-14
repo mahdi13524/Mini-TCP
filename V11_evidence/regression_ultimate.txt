@@ -1,0 +1,12 @@
+BATTLE raw: MISMATCH, 64 attempts, 1121.96 KiB/s
+BATTLE stop_and_wait: MATCH, 69 attempts, 26.40 KiB/s
+BATTLE gbn: MATCH, 80 attempts, 73.15 KiB/s
+BATTLE sr: MATCH, 69 attempts, 119.67 KiB/s
+PASS U1: four real UDP transfers; matching seed; reliable modes MATCH
+PASS U2: 671 actual observations, two drops, ACKs, receiver arrivals, MATCH
+PASS U6: independent live Sender/Receiver consoles, distinct UDP endpoints, DATA/ACK and receiver save logs
+PASS U7: Packet Inspector exposes raw 32-bit fields, 17-byte header, checksum, window and payload preview
+PASS U3: probabilities changed live; 22 retransmissions; MATCH; delay change rejected
+PASS U4: stop cancels transfer and releases receiver
+PASS U5: invalid parameters rejected
+PASS 7/7 Ultimate checks

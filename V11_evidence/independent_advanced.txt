@@ -1,0 +1,11 @@
+test_defense (__main__.AdvancedTests.test_defense) ... ok
+test_invalid (__main__.AdvancedTests.test_invalid) ... ok
+test_pdf (__main__.AdvancedTests.test_pdf) ... ok
+test_showdown (__main__.AdvancedTests.test_showdown) ... ok
+test_topology (__main__.AdvancedTests.test_topology) ... ok
+test_visual (__main__.AdvancedTests.test_visual) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 5.882s
+
+OK

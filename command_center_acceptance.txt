@@ -1,0 +1,7 @@
+512 KB real UDP journey: PASS
+Integrity: MATCH | attempts: 542 | retransmissions: 30
+Distinct local UDP endpoints: {'sender': '127.0.0.1:43133', 'receiver': '127.0.0.1:34952'}
+Captured sender events: 1107 / 1107
+Captured receiver events: 1122 / 1122
+Real SYN/SYN-ACK/ACK, DATA, ACK replies, receiver save: PASS
+17-byte header, raw 32-bit sequence fields, checksum and payload preview: PASS

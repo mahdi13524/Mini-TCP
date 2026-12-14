@@ -1,0 +1,7 @@
+PASS E1: real send/receive window state, final partial segment and pending ACKs
+PASS E2: custom file upload, transfer, download and SHA-256
+PASS E3: captured before/after corruption differs by one bit; checksum invalid
+PASS E4: PCAP contains exact emitted corrupted datagram and valid IPv4/UDP lengths
+PASS E5: comparable real lane metrics for analysis
+PASS E6: 8 real benchmark trials, matching files and CSV export
+PASS E7: restored bundled source, old session cleared

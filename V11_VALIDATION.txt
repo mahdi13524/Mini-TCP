@@ -1,0 +1,15 @@
+Mini-TCP Ultimate V11 — Network Mission Control
+Fresh verification on Linux / Python 3.13
+
+Original inventory: all 60 checks passed in seven suites:
+14 official (T1–T10, B1–B4), 19 core, 7 Ultimate, 4 Studio,
+7 Engineering, 6 Advanced, 3 Research.
+Regression Center was also executed through the real HTTP API; all seven suites passed again (60/60).
+V11: nine integration checks passed; the tenth orchestration check verified the full Regression Center.
+After final UI/evidence-source and archive-isolation refinements, the nine V11 integration checks and browser checks were repeated successfully. The complete Regression Center run preceded these refinements (its child archive path was subsequently isolated). All mandatory protocol files and previous verifier files are byte-identical to V10.2. No base files removed.
+
+Browser: all 38 tabs selected; demo executed; sequence diagram, forensics, history JSON download and shared language verified; no page JavaScript errors during these checks. Chromium used a srcdoc/fetch bridge to the actual local Python API because the test environment blocks direct browser navigation to localhost. Not every control on each of the 38 tabs was clicked.
+
+Fresh official console evidence, plots and replay are at the package root. V11_evidence contains current suite outputs, browser checks and mission verification. FINAL_VALIDATION.txt and earlier evidence remain historical. Team details only in documentation; responsibility split is proposed, not independently verified.
+
+Limitations: Windows and physical two-machine LAN not tested in this revision. History is capped at 100 completed experiments; periodic capture of older modules can miss overwritten runs. Forensics uses sequence-number correlations, not definitive causal inference. Sequence diagrams show a bounded subset, with latest Mission trial or first Lab lane selected. Optimization is a bounded paired-seed parameter sweep, not universal optimum. The regression stop button stops between suites; a currently running suite completes first. The default local dashboard remains loopback-only. Existing V10.2 limitations on the sender-side shared bottleneck and partial technical translation remain. Browser fullscreen depends on permission.

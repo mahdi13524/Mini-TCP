@@ -1,0 +1,11 @@
+Mini-TCP Ultimate V9 — validation
+Environment: Linux, Python; real loopback UDP and optional OS TCP.
+Official acceptance: 14/14 (T1–T10, B1–B4), including B2.
+Core unittest: 19/19.
+Ultimate integration: 7/7.
+Studio integration: 4/4.
+Engineering integration: 7/7.
+Advanced integration: 6/6.
+Browser: Chromium via srcdoc and a fetch bridge to the actual local Python API due to direct navigation restrictions in the test environment. All 20 tabs, shared language, four robustness cases, relay transfer, twin, four visual transfers, TCP baseline, and PDF download exercised; no uncaught JS errors observed.
+Limitations: not tested on the user's Windows system; animations sample events. Drag changes diagram coordinates only; the routing path is a fixed-order chain of actual loopback relays. Short header rejection is inferred from injection and matching legitimate output. TCP baseline includes different application I/O and does not measure TCP wire overhead. PDF contains current session results only. English technical fields and logs are retained in both UI languages.
+The core protocol files and verify.py are byte-identical to V8; changes are optional advanced module, lab API, unified navigation, documentation and evidence. Team identifiers appear in README, not dashboard HTML.

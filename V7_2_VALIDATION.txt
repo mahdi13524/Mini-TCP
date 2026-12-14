@@ -1,0 +1,8 @@
+V7.2 unified-dashboard validation (Linux)
+- 19/19 protocol unit tests passed.
+- 4/4 Studio API integration tests passed (including real T1).
+- 7/7 Ultimate API integration checks passed; verifier now reads /classic for legacy UI markers and token.
+- All eight navigation tabs selected the intended module in headless Chromium; shared English/Persian switch confirmed; real GBN transfer remained available across navigation and finished MATCH; no JavaScript page errors observed.
+- Chromium localhost navigation is blocked in this environment. UI tested with server-delivered HTML embedded in same-origin srcdoc frames and a test bridge forwarding HTTP API requests to the actual local Python server. Direct browser navigation and fullscreen on Windows not verified.
+- Personal and academic details remain in README; no corresponding names, IDs or instructor details in dashboard HTML.
+- V7.1 protocol engine and official verify.py unchanged. Full T1–T10/B1–B4 acceptance suite not rerun for V7.2; existing historical evidence retained. Run all 14 on target Windows machine before submission.

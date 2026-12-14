@@ -1,0 +1,29 @@
+Mini-TCP Ultimate V10.1 validation notes
+========================================
+
+What was repaired in V10.1
+--------------------------
+1) Research tab #21 (Multi-Client Network) was redesigned from plain rectangles to a topology-style shared-bottleneck visualization.
+2) Multi-client runs now use a genuine sender-side shared bottleneck controller instead of fully independent paths.
+3) Live Network Monitor now samples continuously while a research experiment is active.
+4) Protocol Designer now exposes the duplicate-ACK threshold in addition to cwnd, ssthresh and timer floor.
+5) Real LAN Transfer no longer forces the sender socket to bind only to 127.0.0.1 when the destination host is remote.
+6) LAN result cards now use the receiver report instead of an empty local output folder.
+7) Scenario Builder stores and loads the duplicate-ACK threshold too.
+8) Presentation Mode now toggles a cleaner view and attempts fullscreen.
+9) README top-level version references were updated to V10.1.
+10) __pycache__ folders were removed from the packaged submission.
+
+Smoke tests executed
+--------------------
+- `python verify_research.py` -> PASS
+- `python lab.py --no-browser --port 8770` -> Research page booted and completed designer + multi-client studies.
+- Manual sender/receiver regression: `send sample.bin gbn 0.05 0 20 0` -> OK / MATCH.
+
+Primary entry point
+-------------------
+Run the whole package with:
+
+    python lab.py
+
+The unified dashboard remains the main entry point. Team details stay in README and not in the dashboard.

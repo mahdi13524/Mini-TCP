@@ -1,0 +1,73 @@
+V7 integration validation (Linux; actual UDP and local HTTP API)
+
+Running T1 | Raw UDP, 10% loss
+PASS T1
+Running T2
+PASS T2
+Running T3
+PASS T3
+Running T4
+PASS T4
+Running T5
+PASS T5
+Running T6
+PASS T6
+Running T7 + T8 | Scripted first attempts #96 and #512; all others pass
+PASS T7
+PASS T8
+Running T9 + T10 | Receiver stopped; same sender prompt for all three commands
+PASS T9
+PASS T10
+Running B1 | 3,000-byte buffer; 190 ms application reads
+PASS B1
+Running B2 | Paired GBN/SR; first attempt of segment 19 lost
+PASS B2
+Running B3 | Reno vs Tahoe under paired random faults
+PASS B3
+Running B4 | Live dashboard during transfer
+PASS B4
+PASS 14/14 | Evidence: /tmp/v7/MiniTCP-ULTIMATE-V6/verification
+
+test_bad_sends_do_not_open_a_socket (tests.test_protocol.ConsoleTests.test_bad_sends_do_not_open_a_socket) ... ok
+test_empty_file_all_modes (tests.test_protocol.LoopbackTests.test_empty_file_all_modes) ... ok
+test_karn_skips_retransmitted_only_segment (tests.test_protocol.LoopbackTests.test_karn_skips_retransmitted_only_segment) ... ok
+test_lost_third_handshake_leg (tests.test_protocol.LoopbackTests.test_lost_third_handshake_leg) ... ok
+test_raw_all_lost_and_delayed_last_chunk (tests.test_protocol.LoopbackTests.test_raw_all_lost_and_delayed_last_chunk) ... ok
+test_receiver_disappears_during_data (tests.test_protocol.LoopbackTests.test_receiver_disappears_during_data) ... ok
+test_repeated_setup_controls_are_idempotent (tests.test_protocol.LoopbackTests.test_repeated_setup_controls_are_idempotent) ... ok
+test_sr_bounded_window_and_sequence_wrap (tests.test_protocol.LoopbackTests.test_sr_bounded_window_and_sequence_wrap) ... ok
+test_time_wait_answers_repeated_fin (tests.test_protocol.LoopbackTests.test_time_wait_answers_repeated_fin) ... ok
+test_total_data_loss_stops_at_retry_limit (tests.test_protocol.LoopbackTests.test_total_data_loss_stops_at_retry_limit) ... ok
+test_raw_reorder_duplicate_and_missing_middle (tests.test_protocol.ReassemblyTests.test_raw_reorder_duplicate_and_missing_middle) ... ok
+test_sr_reserves_one_gap_and_releases_in_order (tests.test_protocol.ReassemblyTests.test_sr_reserves_one_gap_and_releases_in_order) ... ok
+test_checksum_vector_and_every_serialized_field (tests.test_protocol.WireAndControlTests.test_checksum_vector_and_every_serialized_field) ... ok
+test_faults_reproducible_across_send_orders (tests.test_protocol.WireAndControlTests.test_faults_reproducible_across_send_orders) ... ok
+test_jacobson_estimator_uses_previous_mean (tests.test_protocol.WireAndControlTests.test_jacobson_estimator_uses_previous_mean) ... ok
+test_probability_and_delay_input (tests.test_protocol.WireAndControlTests.test_probability_and_delay_input) ... ok
+test_relative_sequence_wrap (tests.test_protocol.WireAndControlTests.test_relative_sequence_wrap) ... ok
+test_reno_and_tahoe (tests.test_protocol.WireAndControlTests.test_reno_and_tahoe) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 21.474s
+
+OK
+
+BATTLE raw: MISMATCH, 64 attempts, 1107.78 KiB/s
+BATTLE stop_and_wait: MATCH, 69 attempts, 26.29 KiB/s
+BATTLE gbn: MATCH, 80 attempts, 70.42 KiB/s
+BATTLE sr: MATCH, 69 attempts, 110.03 KiB/s
+PASS U1: four real UDP transfers; matching seed; reliable modes MATCH
+PASS U2: 407 actual observations, two drops, ACKs, receiver arrivals, MATCH
+PASS U6: independent live Sender/Receiver consoles, distinct UDP endpoints, DATA/ACK and receiver save logs
+PASS U7: Packet Inspector exposes raw 32-bit fields, 17-byte header, checksum, window and payload preview
+PASS U3: probabilities changed live; 22 retransmissions; MATCH; delay change rejected
+PASS U4: stop cancels transfer and releases receiver
+PASS U5: invalid parameters rejected
+PASS 7/7 Ultimate checks
+
+PASS S1: targeted live loss/corruption, real recovery, snapshots, independently matching hashes
+PASS S2: raw file reconstruction matches actual saved byte count
+PASS S3: temporary receiver input outage, actual receiver discards and recovery
+PASS S4: official T1 executes in Test Center; real transcript available
+
+Browser: Chromium rendered the Studio UI through a test bridge connected to the actual local API; navigation between new tabs, RTL switch, transfer, intervention, file grid and hashes, time-machine stepping, T1 and transcript were exercised with no JavaScript page errors. Direct localhost navigation was blocked by the test environment. Windows launch is not independently verified. The receiver-pause control was added after the browser check and tested via real API. The full official suite ran via CLI; only T1 was independently exercised through the Test Center itself.

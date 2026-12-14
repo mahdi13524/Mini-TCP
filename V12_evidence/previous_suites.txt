@@ -1,0 +1,62 @@
+=== core ===
+----------------------------------------------------------------------
+Ran 19 tests in 22.518s
+
+OK
+EXIT core 0
+=== ultimate ===
+BATTLE raw: MISMATCH, 64 attempts, 1097.73 KiB/s
+BATTLE stop_and_wait: MATCH, 69 attempts, 26.43 KiB/s
+BATTLE gbn: MATCH, 80 attempts, 73.84 KiB/s
+BATTLE sr: MATCH, 69 attempts, 122.44 KiB/s
+PASS U1: four real UDP transfers; matching seed; reliable modes MATCH
+PASS U2: 671 actual observations, two drops, ACKs, receiver arrivals, MATCH
+PASS U6: independent live Sender/Receiver consoles, distinct UDP endpoints, DATA/ACK and receiver save logs
+PASS U7: Packet Inspector exposes raw 32-bit fields, 17-byte header, checksum, window and payload preview
+PASS U3: probabilities changed live; 22 retransmissions; MATCH; delay change rejected
+PASS U4: stop cancels transfer and releases receiver
+PASS U5: invalid parameters rejected
+PASS 7/7 Ultimate checks
+EXIT ultimate 0
+=== studio ===
+PASS S1: targeted live loss/corruption, real recovery, snapshots, independently matching hashes
+PASS S2: raw file reconstruction matches actual saved byte count
+PASS S3: temporary receiver input outage, actual receiver discards and recovery
+PASS S4: official T1 executes in Test Center; real transcript available
+EXIT studio 0
+=== engineering ===
+PASS E1: real send/receive window state, final partial segment and pending ACKs
+PASS E2: custom file upload, transfer, download and SHA-256
+PASS E3: captured before/after corruption differs by one bit; checksum invalid
+PASS E4: PCAP contains exact emitted corrupted datagram and valid IPv4/UDP lengths
+PASS E5: comparable real lane metrics for analysis
+PASS E6: 8 real benchmark trials, matching files and CSV export
+PASS E7: restored bundled source, old session cleared
+EXIT engineering 0
+=== advanced ===
+test_defense (__main__.AdvancedTests.test_defense) ... ok
+test_invalid (__main__.AdvancedTests.test_invalid) ... ok
+test_pdf (__main__.AdvancedTests.test_pdf) ... ok
+test_showdown (__main__.AdvancedTests.test_showdown) ... ok
+test_topology (__main__.AdvancedTests.test_topology) ... ok
+test_visual (__main__.AdvancedTests.test_visual) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 5.656s
+
+OK
+EXIT advanced 0
+=== research ===
+PASS V10.1 Research: designer, multi-client shared bottleneck, stress test
+EXIT research 0
+=== mission ===
+PASS M11-01: idle overview reports actual empty lab
+PASS M11-02: four actual demo stages, raw hole and intact reliable transfers
+PASS M11-03: same-segment fault/retransmission correlation
+PASS M11-04: sequence diagram source is actual observed send/reply traffic
+PASS M11-05: seven academy scenarios independently verified
+PASS M11-06: eight real optimization trials, paired seeds and byte checks
+PASS M11-07: twelve actual tournament trials
+PASS M11-08: all nine heatmap cells measured
+PASS M11-09: persistent archive includes old lab and V11 experiments
+EXIT mission 0

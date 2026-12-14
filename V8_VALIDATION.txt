@@ -1,0 +1,18 @@
+V8 validation — executed on Linux, Python 3.13 environment
+Official verifier: 14/14 (T1–T10, B1–B4, including strict B2).
+Core unit/integration suite: 19/19.
+Ultimate API suite: 7/7.
+Studio API suite: 4/4.
+V8 engineering API suite: 7/7 (including 8 benchmark trials).
+Total: 51 test checks, excluding additional browser checks and individual benchmark trials.
+Browser: Chromium with Playwright, all 14 module tabs, shared RTL/LTR switching,
+custom file selection and actual transfer/download, packet selection, PCAP and CSV downloads,
+benchmark execution, and no uncaught JavaScript errors. Due to the test environment's
+browser networking restrictions, HTML was loaded via set_content and API requests forwarded
+through a test bridge to the actual local Python HTTP server; normal browser navigation on
+Windows was not tested. No external dependencies added for V8. PCAP structure and payloads
+were checked independently; opening the file in the Wireshark desktop UI was not tested.
+All six engineering modules are integrated with real UDP measurements. Capture is application
+level with reconstructed IP/UDP envelopes; not an OS-level packet capture. The analyst uses
+explicit deterministic rules, not an AI model. The six additions are optional for the official
+protocol acceptance tests. Team details remain in README only; not in dashboard HTML.

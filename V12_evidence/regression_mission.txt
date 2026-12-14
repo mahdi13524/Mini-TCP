@@ -1,0 +1,9 @@
+PASS M11-01: idle overview reports actual empty lab
+PASS M11-02: four actual demo stages, raw hole and intact reliable transfers
+PASS M11-03: same-segment fault/retransmission correlation
+PASS M11-04: sequence diagram source is actual observed send/reply traffic
+PASS M11-05: seven academy scenarios independently verified
+PASS M11-06: eight real optimization trials, paired seeds and byte checks
+PASS M11-07: twelve actual tournament trials
+PASS M11-08: all nine heatmap cells measured
+PASS M11-09: persistent archive includes old lab and V11 experiments

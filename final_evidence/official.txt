@@ -1,0 +1,27 @@
+Running T1 | Raw UDP, 10% loss
+PASS T1
+Running T2
+PASS T2
+Running T3
+PASS T3
+Running T4
+PASS T4
+Running T5
+PASS T5
+Running T6
+PASS T6
+Running T7 + T8 | Scripted first attempts #96 and #512; all others pass
+PASS T7
+PASS T8
+Running T9 + T10 | Receiver stopped; same sender prompt for all three commands
+PASS T9
+PASS T10
+Running B1 | 3,000-byte buffer; 190 ms application reads
+PASS B1
+Running B2 | Paired GBN/SR; first attempt of segment 19 lost
+PASS B2
+Running B3 | Reno vs Tahoe under paired random faults
+PASS B3
+Running B4 | Live dashboard during transfer
+PASS B4
+PASS 14/14 | Evidence: /tmp/final101/MiniTCP-ULTIMATE-V10.1/verification

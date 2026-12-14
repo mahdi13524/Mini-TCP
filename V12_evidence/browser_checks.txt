@@ -1,0 +1,9 @@
+PASS all 48 tabs selected
+PASS desktop application windows, minimize/restore/maximize
+PASS failover run in browser
+PASS 3D controls and observed event replay
+PASS detective real evidence and scoring
+PASS flight archive browser export
+PASS opt-in audio and mute controls
+PASS language
+PASS no page JS errors

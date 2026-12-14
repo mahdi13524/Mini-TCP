@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini-TCP · Transfer monitor</title>
+<style>
+:root {
+    color-scheme:light;
+    --ink:#132f34;
+    --muted:#49646a;
+    --paper:#f2f4ed;
+    --card:#fffef9;
+    --line:#d5dfd7;
+    --green:#006e60;
+    --mint:#b1efcf;
+    --orange:#af5423;
+    --red:#af3e48;
+    --mono:Consolas,"Liberation Mono",monospace;
+}
+* {
+    box-sizing:border-box;
+}
+body {
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font:15px/1.45 "Segoe UI",Arial,sans-serif;
+}
+header {
+    background:#153b3b;
+    color:#fff;
+    min-height:60px;
+    display:flex;
+    align-items:center;
+    padding:12px max(22px,calc((100vw - 1350px)/2));
+    gap:12px;
+}
+.brand {
+    font-weight:720;
+    letter-spacing:-.04em;
+    font-size:21px;
+    white-space:nowrap;
+}
+.brandmark {
+    width:28px;
+    height:21px;
+    position:relative;
+}
+.brandmark:before,.brandmark:after {
+    content:"";
+    position:absolute;
+    width:18px;
+    height:11px;
+    border:2px solid var(--mint);
+    transform:skew(-20deg);
+    left:1px;
+    top:1px;
+}
+.brandmark:after {
+    left:8px;
+    top:7px;
+    background:#153b3b;
+}
+.topdesc {
+    color:#c4dbd3;
+    border-left:1px solid #60807a;
+    padding-left:14px;
+    font-size:13px;
+}
+.badge {
+    margin-left:auto;
+    display:inline-flex;
+    gap:8px;
+    align-items:center;
+    font:12px var(--mono);
+    color:#e3f4e8;
+}
+.badge:before {
+    content:"";
+    width:8px;
+    height:8px;
+    background:var(--mint);
+    border-radius:50%;
+}
+.badge.live:before {
+    box-shadow:0 0 0 4px #446e60;
+}
+main {
+    max-width:1400px;
+    margin:auto;
+    padding:29px 25px 36px;
+}
+.intro {
+    display:flex;
+    align-items:end;
+    justify-content:space-between;
+    gap:15px;
+    margin-bottom:20px;
+}
+h1 {
+    font-size:clamp(30px,4vw,52px);
+    letter-spacing:-.055em;
+    line-height:1.1;
+    margin:0 0 8px;
+    font-weight:650;
+}
+h2 {
+    margin:0;
+    color:var(--ink);
+    font-weight:650;
+    font-size:19px;
+    letter-spacing:-.025em;
+}
+.meta,.secondary {
+    color:var(--muted);
+    font-size:13px;
+}
+.meta,.numeric {
+    font-family:var(--mono);
+    font-variant-numeric:tabular-nums;
+}
+.metrics {
+    border:1px solid var(--line);
+    border-radius:12px;
+    overflow:hidden;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    background:var(--card);
+    margin-bottom:16px;
+}
+.metric {
+    padding:15px 20px 13px;
+    border-right:1px solid var(--line);
+    min-width:0;
+}
+.metric:last-child {
+    border:0;
+}
+.metric:first-child {
+    background:#deefe1;
+}
+.metric .name {
+    color:var(--muted);
+    font-weight:600;
+    font-size:13px;
+}
+.metric strong {
+    display:inline-block;
+    font:600 clamp(22px,3vw,37px)/1.25 var(--mono);
+    letter-spacing:-.07em;
+    margin-top:4px;
+}
+.unit {
+    font:12px var(--mono);
+    margin-left:6px;
+    color:var(--muted);
+}
+.layout {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(280px,.43fr);
+    gap:16px;
+    align-items:stretch;
+}
+.panel {
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--card);
+    min-width:0;
+}
+.panelhead {
+    display:flex;
+    gap:15px;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+}
+.plots {
+    padding:19px 19px 10px;
+}
+.plotbox+.plotbox {
+    border-top:1px solid var(--line);
+    padding-top:15px;
+}
+.legend {
+    display:flex;
+    gap:14px;
+    color:var(--muted);
+    font-size:12px;
+}
+.legend span:before {
+    content:"";
+    display:inline-block;
+    width:19px;
+    margin-right:5px;
+    vertical-align:middle;
+    border-top:3px solid var(--green);
+}
+.legend .threshold:before {
+    border-color:var(--orange);
+    border-top-style:dashed;
+}
+.plot {
+    width:100%;
+    display:block;
+    height:188px;
+}
+.plot.small {
+    height:125px;
+}
+.axis {
+    fill:var(--muted);
+    font:10px var(--mono);
+}
+.events {
+    padding:18px 15px;
+    display:flex;
+    flex-direction:column;
+    min-height:360px;
+}
+.event-list {
+    margin-top:9px;
+    max-height:350px;
+    overflow:auto;
+    scrollbar-width:thin;
+}
+.event {
+    width:100%;
+    display:grid;
+    grid-template-columns:53px 1fr;
+    gap:5px;
+    text-align:left;
+    align-items:baseline;
+    background:transparent;
+    color:var(--ink);
+    border:0;
+    border-top:1px solid var(--line);
+    border-radius:0;
+    padding:7px 5px;
+    cursor:pointer;
+    font:12px/1.35 "Segoe UI",Arial,sans-serif;
+}
+.event:hover,.event.current {
+    background:#e3f0e5;
+}
+.event time {
+    font:11px var(--mono);
+    color:var(--muted);
+}
+.evtname {
+    font:600 10px var(--mono);
+    letter-spacing:.025em;
+    display:block;
+    margin-bottom:2px;
+    color:var(--green);
+}
+.event.failure .evtname {
+    color:var(--red);
+}
+.event.recovery .evtname {
+    color:var(--orange);
+}
+.controls {
+    padding:15px 18px;
+    margin:16px 0;
+    display:flex;
+    gap:10px;
+    align-items:center;
+    flex-wrap:wrap;
+}
+.controls strong {
+    font-size:15px;
+}
+.controls input {
+    accent-color:var(--green);
+    min-width:120px;
+    flex:1;
+}
+.btn,select {
+    font:600 13px "Segoe UI",Arial,sans-serif;
+    border:1px solid #acbfb4;
+    border-radius:6px;
+    background:var(--card);
+    color:var(--ink);
+    padding:7px 11px;
+    cursor:pointer;
+}
+.btn.primary {
+    background:var(--green);
+    color:white;
+    border-color:var(--green);
+}
+.btn:hover,select:hover {
+    filter:brightness(.95);
+}
+button:focus-visible,input:focus-visible,select:focus-visible {
+    outline:3px solid #439698;
+    outline-offset:2px;
+}
+.foot {
+    display:flex;
+    justify-content:space-between;
+    gap:14px;
+    flex-wrap:wrap;
+    margin-top:14px;
+    color:var(--muted);
+    font:12px var(--mono);
+}
+#phase {
+    font:13px var(--mono);
+    color:var(--green);
+}
+[hidden] {
+    display:none!important;
+}
+.empty {
+    padding:15px 4px;
+    color:var(--muted);
+    font-size:13px;
+}
+#scrubtime {
+    font:12px var(--mono);
+    min-width:70px;
+}
+@media(max-width:850px) {
+    .layout {
+        grid-template-columns:1fr;
+    }
+    .events {
+        min-height:0;
+    }
+    .event-list {
+        max-height:260px;
+    }
+}
+@media(max-width:600px) {
+    main {
+        padding:20px 12px;
+    }
+    .metrics {
+        grid-template-columns:1fr 1fr;
+    }
+    .metric {
+        padding:12px;
+    }
+    .metric:nth-child(2) {
+        border-right:0;
+    }
+    .metric:nth-child(-n+2) {
+        border-bottom:1px solid var(--line);
+    }
+    .topdesc {
+        display:none;
+    }
+    .intro {
+        align-items:start;
+        flex-direction:column;
+        gap:2px;
+    }
+    .plots {
+        padding:14px 9px 5px;
+    }
+    .controls {
+        padding:10px;
+    }
+    .controls strong {
+        width:100%;
+    }
+    .controls input {
+        order:5;
+        flex-basis:65%;
+    }
+}
+</style>
+<style id="minitcp-language-style">
+#language-switch{display:inline-flex;align-items:center;flex-shrink:0;gap:3px;padding:4px;border:1px solid #536b80;border-radius:10px;background:#102234;margin-inline-start:auto}#language-switch button{border:0;border-radius:6px;padding:7px 12px;color:#dcebf8;background:transparent;font:600 13px/1.5 system-ui,Tahoma,sans-serif;cursor:pointer}#language-switch button[aria-pressed="true"]{background:#39dfbd;color:#08241f}html[lang=fa] body{font-family:Tahoma,"Segoe UI",Arial,sans-serif}html[lang=fa] h1,html[lang=fa] .eyebrow,html[lang=fa] .console-title,html[lang=fa] .brand{letter-spacing:normal}html[lang=fa] nav button{text-align:right}html[lang=fa] .console-line,html[lang=fa] .event,html[lang=fa] .console-endpoint,html[lang=fa] .inspect-cell b,html[lang=fa] svg,html[lang=fa] input[type=range],html[lang=fa] #seed,html[lang=fa] .metrics b{direction:ltr;unicode-bidi:isolate}html[lang=fa] .console-text,html[lang=fa] .event span{unicode-bidi:plaintext;text-align:start}html[lang=fa] .console-title small{letter-spacing:normal}html[lang=fa] .inspect-cell small{line-height:1.6}html[lang=fa] #detail,html[lang=fa] #summary,html[lang=fa] #inspectMessage{unicode-bidi:plaintext}html[lang=fa] #file,html[lang=fa] #position,html[lang=fa] #clock{unicode-bidi:plaintext}header{flex-wrap:wrap} @media(max-width:600px){#language-switch{margin-inline-start:0}}
+</style></head>
+<body>
+<header><span class="brandmark" aria-hidden="true"></span><span class="brand">Mini-TCP</span><span class="topdesc">UDP transport lab</span><span id="badge" class="badge">Waiting</span></header>
+<main>
+<section class="intro"><div><h1 id="title">Transfer monitor</h1><div id="file" class="meta">Waiting for a sender command</div></div><div id="phase"></div></section>
+<section class="metrics" aria-label="Measurements at the current cursor">
+<div class="metric"><div class="name">Congestion window</div><strong id="cwnd">—</strong><span class="unit">MSS</span></div>
+<div class="metric"><div class="name">Slow-start threshold</div><strong id="thresh">—</strong><span class="unit">MSS</span></div>
+<div class="metric"><div class="name">Mean throughput</div><strong id="rate">—</strong><span class="unit">KiB/s</span></div>
+<div class="metric"><div class="name">Receive window</div><strong id="rwnd">—</strong><span class="unit">B</span></div></section>
+<section id="controls" class="controls panel" hidden aria-label="Replay controls"><strong>Replay</strong><button class="btn primary" id="play">Play</button>
+<button class="btn" id="prev" title="Previous protocol event" aria-label="Previous event">‹ Event</button>
+<button class="btn" id="next" title="Next protocol event" aria-label="Next event">Event ›</button><input id="slider" type="range" min="0" max="10000" value="10000" aria-label="Replay time"><span id="scrubtime"></span><select id="speed" aria-label="Playback speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></section>
+<div class="layout"><section class="plots panel"><div class="plotbox"><div class="panelhead"><h2>Congestion control</h2><div class="legend"><span>cwnd</span><span class="threshold">ssthresh</span></div></div><svg id="wndplot" class="plot" role="img" aria-label="Congestion window and threshold over time"></svg></div><div class="plotbox"><div class="panelhead"><h2>Data throughput</h2><span class="secondary">KiB/s · cumulative mean</span></div><svg id="rateplot" class="plot small" role="img" aria-label="Measured throughput over time"></svg></div></section>
+<section class="events panel"><div class="panelhead"><h2>Protocol events</h2><select id="filter" aria-label="Filter events"><option value="">All events</option><option>LOSS</option><option>CORRUPT</option><option>REORDER</option><option>FAST_RTX</option><option>TIMEOUT</option><option>FLOW</option><option>PHASE</option></select></div><div id="eventlist" class="event-list"></div></section></div>
+<div class="foot"><span id="integrity"></span><span id="clock"></span></div></main>
+<script>
+"use strict";
+
+const recording = {"meta":{"name":"sample.bin","size":512000,"mode":"gbn","cc":"reno","seed":"2026","status":"OK","integrity":"MATCH","received":512000,"duration":1.2961488109999664,"retx":30,"fast":2,"timeouts":2},"points":[[8e-06,1000.0,16000,64000,0,0,"Slow start"],[0.03109,2000.0,16000,64000,1000,1000,"Slow start"],[0.061639,3000.0,16000,64000,3000,2000,"Slow start"],[0.061761,4000.0,16000,64000,5000,3000,"Slow start"],[0.092169,5000.0,16000,64000,7000,4000,"Slow start"],[0.09232,6000.0,16000,64000,9000,5000,"Slow start"],[0.092387,7000.0,16000,64000,11000,6000,"Slow start"],[0.092448,8000.0,16000,64000,13000,7000,"Slow start"],[0.122791,9000.0,16000,64000,15000,8000,"Slow start"],[0.122968,10000.0,16000,64000,17000,9000,"Slow start"],[0.123033,11000.0,16000,64000,19000,10000,"Slow start"],[0.123091,12000.0,16000,64000,21000,11000,"Slow start"],[0.123143,13000.0,16000,64000,23000,12000,"Slow start"],[0.123206,14000.0,16000,64000,25000,13000,"Slow start"],[0.123382,15000.0,16000,64000,27000,14000,"Slow start"],[0.123474,16000.0,16000,64000,29000,15000,"Congestion avoidance"],[0.153424,16062.5,16000,64000,31000,16000,"Congestion avoidance"],[0.153569,16124.76,16000,64000,32000,17000,"Congestion avoidance"],[0.153672,16186.77,16000,64000,33000,18000,"Congestion avoidance"],[0.153831,16248.55,16000,64000,34000,19000,"Congestion avoidance"],[0.153874,16310.1,16000,64000,35000,20000,"Congestion avoidance"],[0.153909,16371.41,16000,64000,36000,21000,"Congestion avoidance"],[0.153962,16432.49,16000,64000,37000,22000,"Congestion avoidance"],[0.153994,16493.34,16000,64000,38000,23000,"Congestion avoidance"],[0.154027,16553.98,16000,64000,39000,24000,"Congestion avoidance"],[0.15406,16614.38,16000,64000,40000,25000,"Congestion avoidance"],[0.154094,16674.57,16000,64000,41000,26000,"Congestion avoidance"],[0.154123,16734.54,16000,64000,42000,27000,"Congestion avoidance"],[0.154155,16794.3,16000,64000,43000,28000,"Congestion avoidance"],[0.154185,16853.84,16000,64000,44000,29000,"Congestion avoidance"],[0.154213,16913.18,16000,64000,45000,30000,"Congestion avoidance"],[0.154243,16972.3,16000,64000,46000,31000,"Congestion avoidance"],[0.183956,17031.22,16000,64000,47000,32000,"Congestion avoidance"],[0.184107,17089.94,16000,64000,49000,33000,"Congestion avoidance"],[0.18421,17148.45,16000,64000,50000,34000,"Congestion avoidance"],[0.184386,17206.77,16000,64000,51000,35000,"Congestion avoidance"],[0.184459,17264.88,16000,64000,52000,36000,"Congestion avoidance"],[0.184498,17322.81,16000,64000,53000,37000,"Congestion avoidance"],[0.184534,17380.53,16000,64000,54000,38000,"Congestion avoidance"],[0.184566,17438.07,16000,64000,55000,39000,"Congestion avoidance"],[0.184598,17495.41,16000,64000,56000,40000,"Congestion avoidance"],[0.184629,17552.57,16000,64000,57000,41000,"Congestion avoidance"],[0.184662,17609.54,16000,64000,58000,42000,"Congestion avoidance"],[0.18469,17666.33,16000,64000,59000,43000,"Congestion avoidance"],[0.184718,17722.94,16000,64000,60000,44000,"Congestion avoidance"],[0.184746,17779.36,16000,64000,61000,45000,"Congestion avoidance"],[0.184775,17835.6,16000,64000,62000,46000,"Congestion avoidance"],[0.184802,17891.67,16000,64000,63000,47000,"Congestion avoidance"],[0.214559,17947.56,16000,64000,64000,48000,"Congestion avoidance"],[0.21469,18003.28,16000,64000,65000,49000,"Congestion avoidance"],[0.21483,18058.83,16000,64000,67000,50000,"Congestion avoidance"],[0.214914,18114.2,16000,64000,68000,51000,"Congestion avoidance"],[0.214949,18169.41,16000,64000,69000,52000,"Congestion avoidance"],[0.215023,18224.45,16000,64000,70000,53000,"Congestion avoidance"],[0.215055,18279.32,16000,64000,71000,54000,"Congestion avoidance"],[0.215084,18334.02,16000,64000,72000,55000,"Congestion avoidance"],[0.215115,18388.57,16000,64000,73000,56000,"Congestion avoidance"],[0.215145,18442.95,16000,64000,74000,57000,"Congestion avoidance"],[0.215174,18497.17,16000,64000,75000,58000,"Congestion avoidance"],[0.215202,18551.23,16000,64000,76000,59000,"Congestion avoidance"],[0.215241,18605.14,16000,64000,77000,60000,"Congestion avoidance"],[0.215274,18658.89,16000,64000,78000,61000,"Congestion avoidance"],[0.215336,18712.48,16000,64000,79000,62000,"Congestion avoidance"],[0.215366,18765.92,16000,64000,80000,63000,"Congestion avoidance"],[0.215394,18819.21,16000,64000,81000,64000,"Congestion avoidance"],[0.245155,18872.34,16000,64000,82000,65000,"Congestion avoidance"],[0.245391,18925.33,16000,64000,83000,66000,"Congestion avoidance"],[0.245446,18978.17,16000,64000,84000,67000,"Congestion avoidance"],[0.245485,19030.86,16000,64000,85000,68000,"Congestion avoidance"],[0.245628,19083.41,16000,64000,87000,69000,"Congestion avoidance"],[0.245663,19135.81,16000,64000,88000,70000,"Congestion avoidance"],[0.245698,19188.07,16000,64000,89000,71000,"Congestion avoidance"],[0.245796,19240.18,16000,64000,90000,72000,"Congestion avoidance"],[0.245843,19292.16,16000,64000,91000,73000,"Congestion avoidance"],[0.245874,19343.99,16000,64000,92000,74000,"Congestion avoidance"],[0.245904,19395.69,16000,64000,93000,75000,"Congestion avoidance"],[0.245935,19447.25,16000,64000,94000,76000,"Congestion avoidance"],[0.245985,19498.67,16000,64000,95000,77000,"Congestion avoidance"],[0.246047,19549.95,16000,64000,96000,78000,"Congestion avoidance"],[0.24608,19601.11,16000,64000,97000,79000,"Congestion avoidance"],[0.246109,19652.12,16000,64000,98000,80000,"Congestion avoidance"],[0.246139,19703.01,16000,64000,99000,81000,"Congestion avoidance"],[0.246167,19753.76,16000,64000,100000,82000,"Congestion avoidance"],[0.275776,19804.38,16000,64000,101000,83000,"Congestion avoidance"],[0.276391,19854.88,16000,64000,102000,84000,"Congestion avoidance"],[0.27646,19905.24,16000,64000,103000,85000,"Congestion avoidance"],[0.2765,19955.48,16000,64000,104000,86000,"Congestion avoidance"],[0.276533,20005.59,16000,64000,105000,87000,"Congestion avoidance"],[0.276586,20055.58,16000,64000,107000,88000,"Congestion avoidance"],[0.276617,20105.44,16000,64000,108000,89000,"Congestion avoidance"],[0.276647,20155.18,16000,64000,109000,90000,"Congestion avoidance"],[0.276676,20204.79,16000,64000,110000,91000,"Congestion avoidance"],[0.276706,20254.29,16000,64000,111000,92000,"Congestion avoidance"],[0.276745,20303.66,16000,64000,112000,93000,"Congestion avoidance"],[0.276773,20352.91,16000,64000,113000,94000,"Congestion avoidance"],[0.276802,20402.04,16000,64000,114000,95000,"Congestion avoidance"],[0.276836,20402.04,16000,64000,115000,95000,"Congestion avoidance"],[0.276846,20402.04,16000,64000,115000,95000,"Congestion avoidance"],[0.276927,13201,10201,64000,116000,95000,"Fast recovery"],[0.27694,14201,10201,64000,116000,95000,"Fast recovery"],[0.276951,15201,10201,64000,116000,95000,"Fast recovery"],[0.306462,16201,10201,64000,116000,95000,"Fast recovery"],[0.306728,17201,10201,64000,116000,95000,"Fast recovery"],[0.306742,18201,10201,64000,116000,95000,"Fast recovery"],[0.306751,19201,10201,64000,116000,95000,"Fast recovery"],[0.306847,20201,10201,64000,116000,95000,"Fast recovery"],[0.306857,21201,10201,64000,116000,95000,"Fast recovery"],[0.30706,22201,10201,64000,117000,95000,"Fast recovery"],[0.307103,23201,10201,64000,118000,95000,"Fast recovery"],[0.307137,24201,10201,64000,119000,95000,"Fast recovery"],[0.307178,25201,10201,64000,120000,95000,"Fast recovery"],[0.307207,26201,10201,64000,121000,95000,"Fast recovery"],[0.307235,27201,10201,64000,122000,95000,"Fast recovery"],[0.30726,28201,10201,64000,123000,95000,"Fast recovery"],[0.307354,29201,10201,64000,124000,95000,"Fast recovery"],[0.307422,10201.0,10201,64000,125000,96000,"Congestion avoidance"],[0.337434,10201.0,10201,64000,125000,96000,"Congestion avoidance"],[0.33747,10201.0,10201,64000,125000,96000,"Congestion avoidance"],[0.337642,8100,5100,64000,126000,96000,"Fast recovery"],[0.337659,9100,5100,64000,126000,96000,"Fast recovery"],[0.337668,10100,5100,64000,126000,96000,"Fast recovery"],[0.337676,11100,5100,64000,126000,96000,"Fast recovery"],[0.337683,12100,5100,64000,126000,96000,"Fast recovery"],[0.33769,13100,5100,64000,126000,96000,"Fast recovery"],[0.337697,14100,5100,64000,126000,96000,"Fast recovery"],[0.368237,5100.0,5100,64000,126000,97000,"Congestion avoidance"],[0.4341,1000.0,2550,64000,153000,97000,"Slow start"],[0.464081,2000.0,2550,64000,153000,98000,"Slow start"],[0.464131,3000.0,2550,64000,153000,99000,"Congestion avoidance"],[0.464148,3333.33,2550,64000,153000,100000,"Congestion avoidance"],[0.464343,3633.33,2550,64000,153000,101000,"Congestion avoidance"],[0.464357,3908.56,2550,64000,153000,102000,"Congestion avoidance"],[0.464367,4164.41,2550,64000,153000,103000,"Congestion avoidance"],[0.464375,4404.54,2550,64000,153000,104000,"Congestion avoidance"],[0.464384,4631.58,2550,64000,153000,105000,"Congestion avoidance"],[0.464444,4847.49,2550,64000,153000,106000,"Congestion avoidance"],[0.464455,5053.78,2550,64000,153000,107000,"Congestion avoidance"],[0.464464,5251.65,2550,64000,153000,108000,"Congestion avoidance"],[0.464472,5442.07,2550,64000,153000,109000,"Congestion avoidance"],[0.46448,5625.82,2550,64000,153000,110000,"Congestion avoidance"],[0.464527,5803.57,2550,64000,153000,111000,"Congestion avoidance"],[0.464535,5975.88,2550,64000,153000,112000,"Congestion avoidance"],[0.464543,6143.22,2550,64000,153000,113000,"Congestion avoidance"],[0.464551,6306.0,2550,64000,153000,114000,"Congestion avoidance"],[0.464559,6464.58,2550,64000,153000,115000,"Congestion avoidance"],[0.46461,6619.27,2550,64000,153000,116000,"Congestion avoidance"],[0.464619,6770.34,2550,64000,153000,117000,"Congestion avoidance"],[0.464627,6918.05,2550,64000,153000,118000,"Congestion avoidance"],[0.464635,7062.6,2550,64000,153000,119000,"Congestion avoidance"],[0.46477,7204.19,2550,64000,155000,120000,"Congestion avoidance"],[0.464816,7343.0,2550,64000,156000,121000,"Congestion avoidance"],[0.464849,7479.18,2550,64000,157000,122000,"Congestion avoidance"],[0.464957,7612.88,2550,64000,158000,123000,"Congestion avoidance"],[0.465164,7744.24,2550,64000,159000,124000,"Congestion avoidance"],[0.495207,7873.37,2550,64000,160000,125000,"Congestion avoidance"],[0.495381,8000.38,2550,64000,161000,126000,"Congestion avoidance"],[0.495451,8125.37,2550,64000,163000,127000,"Congestion avoidance"],[0.495485,8248.44,2550,64000,164000,128000,"Congestion avoidance"],[0.49552,8369.68,2550,64000,165000,129000,"Congestion avoidance"],[0.495551,8489.16,2550,64000,166000,130000,"Congestion avoidance"],[0.49558,8606.96,2550,64000,167000,131000,"Congestion avoidance"],[0.525828,8723.14,2550,64000,168000,132000,"Congestion avoidance"],[0.525982,8837.78,2550,64000,169000,133000,"Congestion avoidance"],[0.526026,8950.93,2550,64000,170000,134000,"Congestion avoidance"],[0.526063,9062.65,2550,64000,171000,135000,"Congestion avoidance"],[0.526122,9172.99,2550,64000,173000,136000,"Congestion avoidance"],[0.526153,9282.01,2550,64000,174000,137000,"Congestion avoidance"],[0.526185,9389.74,2550,64000,175000,138000,"Congestion avoidance"],[0.526217,9496.24,2550,64000,176000,139000,"Congestion avoidance"],[0.556468,9601.55,2550,64000,177000,140000,"Congestion avoidance"],[0.556594,9705.7,2550,64000,178000,141000,"Congestion avoidance"],[0.556637,9808.73,2550,64000,179000,142000,"Congestion avoidance"],[0.556674,9910.68,2550,64000,180000,143000,"Congestion avoidance"],[0.556721,10011.58,2550,64000,181000,144000,"Congestion avoidance"],[0.556774,10111.47,2550,64000,183000,145000,"Congestion avoidance"],[0.556804,10210.36,2550,64000,184000,146000,"Congestion avoidance"],[0.556833,10308.3,2550,64000,185000,147000,"Congestion avoidance"],[0.556862,10405.31,2550,64000,186000,148000,"Congestion avoidance"],[0.587356,10501.42,2550,64000,187000,149000,"Congestion avoidance"],[0.587451,10596.64,2550,64000,188000,150000,"Congestion avoidance"],[0.587505,10691.01,2550,64000,189000,151000,"Congestion avoidance"],[0.587541,10784.55,2550,64000,190000,152000,"Congestion avoidance"],[0.587574,10877.27,2550,64000,191000,153000,"Congestion avoidance"],[0.587608,10969.21,2550,64000,192000,154000,"Congestion avoidance"],[0.587642,11060.37,2550,64000,193000,155000,"Congestion avoidance"],[0.587693,11150.79,2550,64000,195000,156000,"Congestion avoidance"],[0.587724,11240.46,2550,64000,196000,157000,"Congestion avoidance"],[0.587756,11329.43,2550,64000,197000,158000,"Congestion avoidance"],[0.61813,11417.69,2550,64000,198000,159000,"Congestion avoidance"],[0.618272,11505.28,2550,64000,199000,160000,"Congestion avoidance"],[0.61852,11592.19,2550,64000,200000,161000,"Congestion avoidance"],[0.618563,11678.46,2550,64000,201000,162000,"Congestion avoidance"],[0.618613,11764.09,2550,64000,202000,163000,"Congestion avoidance"],[0.618647,11849.09,2550,64000,203000,164000,"Congestion avoidance"],[0.618679,11933.49,2550,64000,204000,165000,"Congestion avoidance"],[0.618727,12017.28,2550,64000,205000,166000,"Congestion avoidance"],[0.618792,12100.5,2550,64000,207000,167000,"Congestion avoidance"],[0.618824,12183.14,2550,64000,208000,168000,"Congestion avoidance"],[0.618854,12265.22,2550,64000,209000,169000,"Congestion avoidance"],[0.648781,12346.75,2550,64000,210000,170000,"Congestion avoidance"],[0.648915,12427.74,2550,64000,211000,171000,"Congestion avoidance"],[0.648967,12508.21,2550,64000,212000,172000,"Congestion avoidance"],[0.649002,12588.16,2550,64000,213000,173000,"Congestion avoidance"],[0.649101,12667.6,2550,64000,214000,174000,"Congestion avoidance"],[0.649138,12746.54,2550,64000,215000,175000,"Congestion avoidance"],[0.649171,12824.99,2550,64000,216000,176000,"Congestion avoidance"],[0.649202,12902.96,2550,64000,217000,177000,"Congestion avoidance"],[0.649234,12980.47,2550,64000,218000,178000,"Congestion avoidance"],[0.649263,13057.5,2550,64000,219000,179000,"Congestion avoidance"],[0.649379,13134.09,2550,64000,221000,180000,"Congestion avoidance"],[0.649412,13210.23,2550,64000,222000,181000,"Congestion avoidance"],[0.679347,13285.92,2550,64000,223000,182000,"Congestion avoidance"],[0.67947,13361.19,2550,64000,224000,183000,"Congestion avoidance"],[0.679513,13436.04,2550,64000,225000,184000,"Congestion avoidance"],[0.679612,13510.46,2550,64000,226000,185000,"Congestion avoidance"],[0.679646,13584.48,2550,64000,227000,186000,"Congestion avoidance"],[0.679678,13658.09,2550,64000,228000,187000,"Congestion avoidance"],[0.679709,13731.31,2550,64000,229000,188000,"Congestion avoidance"],[0.679741,13804.14,2550,64000,230000,189000,"Congestion avoidance"],[0.679771,13876.58,2550,64000,231000,190000,"Congestion avoidance"],[0.67982,13948.64,2550,64000,232000,191000,"Congestion avoidance"],[0.679859,14020.33,2550,64000,233000,192000,"Congestion avoidance"],[0.679908,14091.66,2550,64000,235000,193000,"Congestion avoidance"],[0.679936,14162.62,2550,64000,236000,194000,"Congestion avoidance"],[0.709815,14233.23,2550,64000,237000,195000,"Congestion avoidance"],[0.709963,14303.49,2550,64000,238000,196000,"Congestion avoidance"],[0.710048,14373.4,2550,64000,239000,197000,"Congestion avoidance"],[0.710124,14442.97,2550,64000,240000,198000,"Congestion avoidance"],[0.710164,14512.21,2550,64000,241000,199000,"Congestion avoidance"],[0.710202,14581.12,2550,64000,242000,200000,"Congestion avoidance"],[0.710234,14649.7,2550,64000,243000,201000,"Congestion avoidance"],[0.710265,14717.96,2550,64000,244000,202000,"Congestion avoidance"],[0.710346,14785.91,2550,64000,245000,203000,"Congestion avoidance"],[0.710383,14853.54,2550,64000,246000,204000,"Congestion avoidance"],[0.710452,14920.86,2550,64000,247000,205000,"Congestion avoidance"],[0.710497,14987.88,2550,64000,248000,206000,"Congestion avoidance"],[0.710527,15054.6,2550,64000,249000,207000,"Congestion avoidance"],[0.710577,15121.03,2550,64000,251000,208000,"Congestion avoidance"],[0.740369,15187.16,2550,64000,252000,209000,"Congestion avoidance"],[0.740692,15253.01,2550,64000,253000,210000,"Congestion avoidance"],[0.740757,15318.57,2550,64000,254000,211000,"Congestion avoidance"],[0.740805,15383.85,2550,64000,255000,212000,"Congestion avoidance"],[0.740837,15448.85,2550,64000,256000,213000,"Congestion avoidance"],[0.740869,15513.58,2550,64000,257000,214000,"Congestion avoidance"],[0.7409,15578.04,2550,64000,258000,215000,"Congestion avoidance"],[0.740931,15642.23,2550,64000,259000,216000,"Congestion avoidance"],[0.740963,15706.16,2550,64000,260000,217000,"Congestion avoidance"],[0.740994,15769.83,2550,64000,261000,218000,"Congestion avoidance"],[0.741026,15833.24,2550,64000,262000,219000,"Congestion avoidance"],[0.741083,15896.4,2550,64000,263000,220000,"Congestion avoidance"],[0.741124,15959.31,2550,64000,264000,221000,"Congestion avoidance"],[0.741154,16021.97,2550,64000,265000,222000,"Congestion avoidance"],[0.741203,16084.38,2550,64000,267000,223000,"Congestion avoidance"],[0.770891,16146.56,2550,64000,268000,224000,"Congestion avoidance"],[0.771027,16208.49,2550,64000,269000,225000,"Congestion avoidance"],[0.771107,16270.18,2550,64000,270000,226000,"Congestion avoidance"],[0.771198,16331.65,2550,64000,271000,227000,"Congestion avoidance"],[0.771239,16392.88,2550,64000,272000,228000,"Congestion avoidance"],[0.771372,16453.88,2550,64000,273000,229000,"Congestion avoidance"],[0.771408,16514.66,2550,64000,274000,230000,"Congestion avoidance"],[0.771483,16575.21,2550,64000,275000,231000,"Congestion avoidance"],[0.771515,16635.54,2550,64000,276000,232000,"Congestion avoidance"],[0.771546,16695.65,2550,64000,277000,233000,"Congestion avoidance"],[0.771575,16755.55,2550,64000,278000,234000,"Congestion avoidance"],[0.771605,16815.23,2550,64000,279000,235000,"Congestion avoidance"],[0.771633,16874.7,2550,64000,280000,236000,"Congestion avoidance"],[0.77166,16933.96,2550,64000,281000,237000,"Congestion avoidance"],[0.771687,16993.01,2550,64000,282000,238000,"Congestion avoidance"],[0.771716,17051.86,2550,64000,283000,239000,"Congestion avoidance"],[0.801527,17110.5,2550,64000,285000,240000,"Congestion avoidance"],[0.801656,17168.95,2550,64000,286000,241000,"Congestion avoidance"],[0.801871,17227.19,2550,64000,287000,242000,"Congestion avoidance"],[0.801961,17285.24,2550,64000,288000,243000,"Congestion avoidance"],[0.801998,17343.09,2550,64000,289000,244000,"Congestion avoidance"],[0.802042,17400.75,2550,64000,290000,245000,"Congestion avoidance"],[0.802072,17458.22,2550,64000,291000,246000,"Congestion avoidance"],[0.802104,17515.5,2550,64000,292000,247000,"Congestion avoidance"],[0.802134,17572.59,2550,64000,293000,248000,"Congestion avoidance"],[0.802164,17629.5,2550,64000,294000,249000,"Congestion avoidance"],[0.802193,17686.22,2550,64000,295000,250000,"Congestion avoidance"],[0.802223,17742.76,2550,64000,296000,251000,"Congestion avoidance"],[0.802251,17799.13,2550,64000,297000,252000,"Congestion avoidance"],[0.80228,17855.31,2550,64000,298000,253000,"Congestion avoidance"],[0.802358,17911.31,2550,64000,299000,254000,"Congestion avoidance"],[0.802419,17967.14,2550,64000,300000,255000,"Congestion avoidance"],[0.802451,18022.8,2550,64000,301000,256000,"Congestion avoidance"],[0.832023,18078.29,2550,64000,303000,257000,"Congestion avoidance"],[0.832152,18133.6,2550,64000,304000,258000,"Congestion avoidance"],[0.832196,18188.75,2550,64000,305000,259000,"Congestion avoidance"],[0.832285,18243.73,2550,64000,306000,260000,"Congestion avoidance"],[0.832389,18298.54,2550,64000,307000,261000,"Congestion avoidance"],[0.832427,18353.19,2550,64000,308000,262000,"Congestion avoidance"],[0.832508,18407.68,2550,64000,309000,263000,"Congestion avoidance"],[0.832577,18462.0,2550,64000,310000,264000,"Congestion avoidance"],[0.832672,18516.17,2550,64000,311000,265000,"Congestion avoidance"],[0.832713,18570.17,2550,64000,312000,266000,"Congestion avoidance"],[0.832745,18624.02,2550,64000,313000,267000,"Congestion avoidance"],[0.832775,18677.72,2550,64000,314000,268000,"Congestion avoidance"],[0.832804,18731.26,2550,64000,315000,269000,"Congestion avoidance"],[0.832835,18784.64,2550,64000,316000,270000,"Congestion avoidance"],[0.832877,18837.88,2550,64000,317000,271000,"Congestion avoidance"],[0.832906,18890.96,2550,64000,318000,272000,"Congestion avoidance"],[0.832934,18943.9,2550,64000,319000,273000,"Congestion avoidance"],[0.832965,18996.69,2550,64000,320000,274000,"Congestion avoidance"],[0.862498,19049.33,2550,64000,321000,275000,"Congestion avoidance"],[0.862707,19101.82,2550,64000,323000,276000,"Congestion avoidance"],[0.862804,19154.17,2550,64000,324000,277000,"Congestion avoidance"],[0.862996,19206.38,2550,64000,325000,278000,"Congestion avoidance"],[0.86304,19258.45,2550,64000,326000,279000,"Congestion avoidance"],[0.863133,19310.37,2550,64000,327000,280000,"Congestion avoidance"],[0.863205,19362.16,2550,64000,328000,281000,"Congestion avoidance"],[0.863243,19413.81,2550,64000,329000,282000,"Congestion avoidance"],[0.863273,19465.32,2550,64000,330000,283000,"Congestion avoidance"],[0.863365,19516.69,2550,64000,331000,284000,"Congestion avoidance"],[0.863423,19567.93,2550,64000,332000,285000,"Congestion avoidance"],[0.863459,19619.03,2550,64000,333000,286000,"Congestion avoidance"],[0.863487,19670.0,2550,64000,334000,287000,"Congestion avoidance"],[0.863515,19720.84,2550,64000,335000,288000,"Congestion avoidance"],[0.863543,19771.55,2550,64000,336000,289000,"Congestion avoidance"],[0.863572,19822.13,2550,64000,337000,290000,"Congestion avoidance"],[0.863599,19872.57,2550,64000,338000,291000,"Congestion avoidance"],[0.863724,19922.9,2550,64000,339000,292000,"Congestion avoidance"],[0.89305,19973.09,2550,64000,340000,293000,"Congestion avoidance"],[0.893193,20023.16,2550,64000,341000,294000,"Congestion avoidance"],[0.893258,20073.1,2550,64000,343000,295000,"Congestion avoidance"],[0.893319,20122.92,2550,64000,344000,296000,"Congestion avoidance"],[0.894305,20172.61,2550,64000,345000,297000,"Congestion avoidance"],[0.894438,20222.18,2550,64000,346000,298000,"Congestion avoidance"],[0.894481,20271.63,2550,64000,347000,299000,"Congestion avoidance"],[0.894552,20320.96,2550,64000,348000,300000,"Congestion avoidance"],[0.894592,20370.17,2550,64000,349000,301000,"Congestion avoidance"],[0.894625,20419.27,2550,64000,350000,302000,"Congestion avoidance"],[0.894655,20468.24,2550,64000,351000,303000,"Congestion avoidance"],[0.894703,20517.09,2550,64000,352000,304000,"Congestion avoidance"],[0.894742,20565.83,2550,64000,353000,305000,"Congestion avoidance"],[0.894771,20614.46,2550,64000,354000,306000,"Congestion avoidance"],[0.894799,20662.97,2550,64000,355000,307000,"Congestion avoidance"],[0.894826,20711.36,2550,64000,356000,308000,"Congestion avoidance"],[0.894855,20759.65,2550,64000,357000,309000,"Congestion avoidance"],[0.894883,20807.82,2550,64000,358000,310000,"Congestion avoidance"],[0.89491,20855.88,2550,64000,359000,311000,"Congestion avoidance"],[0.923549,20903.82,2550,64000,360000,312000,"Congestion avoidance"],[0.923673,20951.66,2550,64000,361000,313000,"Congestion avoidance"],[0.923714,20999.39,2550,64000,362000,314000,"Congestion avoidance"],[0.923749,21047.01,2550,64000,363000,315000,"Congestion avoidance"],[0.923804,21094.52,2550,64000,365000,316000,"Congestion avoidance"],[0.924627,21141.93,2550,64000,366000,317000,"Congestion avoidance"],[0.924708,21189.23,2550,64000,367000,318000,"Congestion avoidance"],[0.924798,21236.42,2550,64000,368000,319000,"Congestion avoidance"],[0.924842,21283.51,2550,64000,369000,320000,"Congestion avoidance"],[0.924917,21330.5,2550,64000,370000,321000,"Congestion avoidance"],[0.924988,21377.38,2550,64000,371000,322000,"Congestion avoidance"],[0.925022,21424.16,2550,64000,372000,323000,"Congestion avoidance"],[0.925085,21470.83,2550,64000,373000,324000,"Congestion avoidance"],[0.925121,21517.41,2550,64000,374000,325000,"Congestion avoidance"],[0.925154,21563.88,2550,64000,375000,326000,"Congestion avoidance"],[0.925181,21610.26,2550,64000,376000,327000,"Congestion avoidance"],[0.925208,21656.53,2550,64000,377000,328000,"Congestion avoidance"],[0.925237,21702.71,2550,64000,378000,329000,"Congestion avoidance"],[0.925264,21748.78,2550,64000,379000,330000,"Congestion avoidance"],[0.925318,21794.76,2550,64000,380000,331000,"Congestion avoidance"],[0.954058,21840.64,2550,64000,381000,332000,"Congestion avoidance"],[0.954195,21886.43,2550,64000,382000,333000,"Congestion avoidance"],[0.954238,21932.12,2550,64000,383000,334000,"Congestion avoidance"],[0.954274,21977.72,2550,64000,384000,335000,"Congestion avoidance"],[0.954337,22023.22,2550,64000,385000,336000,"Congestion avoidance"],[0.954423,22068.62,2550,64000,387000,337000,"Congestion avoidance"],[0.954948,22113.94,2550,64000,388000,338000,"Congestion avoidance"],[0.954989,22159.16,2550,64000,389000,339000,"Congestion avoidance"],[0.955066,22204.29,2550,64000,390000,340000,"Congestion avoidance"],[0.955097,22249.32,2550,64000,391000,341000,"Congestion avoidance"],[0.955164,22294.27,2550,64000,392000,342000,"Congestion avoidance"],[0.955195,22339.12,2550,64000,393000,343000,"Congestion avoidance"],[0.955368,22383.89,2550,64000,394000,344000,"Congestion avoidance"],[0.955407,22428.56,2550,64000,395000,345000,"Congestion avoidance"],[0.95549,22473.15,2550,64000,396000,346000,"Congestion avoidance"],[0.95552,22517.64,2550,64000,397000,347000,"Congestion avoidance"],[0.955554,22562.05,2550,64000,398000,348000,"Congestion avoidance"],[0.955581,22606.38,2550,64000,399000,349000,"Congestion avoidance"],[0.955612,22650.61,2550,64000,400000,350000,"Congestion avoidance"],[0.955642,22694.76,2550,64000,401000,351000,"Congestion avoidance"],[0.955674,22738.82,2550,64000,402000,352000,"Congestion avoidance"],[0.984847,22782.8,2550,64000,403000,353000,"Congestion avoidance"],[0.984965,22826.69,2550,64000,404000,354000,"Congestion avoidance"],[0.985008,22870.5,2550,64000,405000,355000,"Congestion avoidance"],[0.985052,22914.23,2550,64000,406000,356000,"Congestion avoidance"],[0.985084,22957.87,2550,64000,407000,357000,"Congestion avoidance"],[0.985117,23001.43,2550,64000,408000,358000,"Congestion avoidance"],[0.985168,23044.9,2550,64000,410000,359000,"Congestion avoidance"],[0.985422,23088.3,2550,64000,411000,360000,"Congestion avoidance"],[0.98547,23131.61,2550,64000,412000,361000,"Congestion avoidance"],[0.985505,23174.84,2550,64000,413000,362000,"Congestion avoidance"],[0.985578,23217.99,2550,64000,414000,363000,"Congestion avoidance"],[0.985614,23261.06,2550,64000,415000,364000,"Congestion avoidance"],[0.985644,23304.05,2550,64000,416000,365000,"Congestion avoidance"],[0.985713,23346.96,2550,64000,417000,366000,"Congestion avoidance"],[0.985873,23389.79,2550,64000,418000,367000,"Congestion avoidance"],[0.985917,23432.55,2550,64000,419000,368000,"Congestion avoidance"],[0.985947,23475.22,2550,64000,420000,369000,"Congestion avoidance"],[0.985976,23517.82,2550,64000,421000,370000,"Congestion avoidance"],[0.986005,23560.34,2550,64000,422000,371000,"Congestion avoidance"],[0.986036,23602.78,2550,64000,423000,372000,"Congestion avoidance"],[0.986064,23645.15,2550,64000,424000,373000,"Congestion avoidance"],[0.986091,23687.44,2550,64000,425000,374000,"Congestion avoidance"],[1.015362,23729.66,2550,64000,426000,375000,"Congestion avoidance"],[1.015516,23771.8,2550,64000,427000,376000,"Congestion avoidance"],[1.015562,23813.87,2550,64000,428000,377000,"Congestion avoidance"],[1.015599,23855.86,2550,64000,429000,378000,"Congestion avoidance"],[1.015632,23897.78,2550,64000,430000,379000,"Congestion avoidance"],[1.015716,23939.62,2550,64000,431000,380000,"Congestion avoidance"],[1.015758,23981.4,2550,64000,432000,381000,"Congestion avoidance"],[1.015791,24023.1,2550,64000,433000,382000,"Congestion avoidance"],[1.015898,24064.72,2550,64000,435000,383000,"Congestion avoidance"],[1.015972,24106.28,2550,64000,436000,384000,"Congestion avoidance"],[1.016003,24147.76,2550,64000,437000,385000,"Congestion avoidance"],[1.016032,24189.17,2550,64000,438000,386000,"Congestion avoidance"],[1.016066,24230.51,2550,64000,439000,387000,"Congestion avoidance"],[1.016148,24271.78,2550,64000,440000,388000,"Congestion avoidance"],[1.016223,24312.98,2550,64000,441000,389000,"Congestion avoidance"],[1.016254,24354.11,2550,64000,442000,390000,"Congestion avoidance"],[1.016341,24395.17,2550,64000,443000,391000,"Congestion avoidance"],[1.016378,24436.17,2550,64000,444000,392000,"Congestion avoidance"],[1.016803,24477.09,2550,64000,445000,393000,"Congestion avoidance"],[1.016847,24517.94,2550,64000,446000,394000,"Congestion avoidance"],[1.016885,24558.73,2550,64000,447000,395000,"Congestion avoidance"],[1.016916,24599.45,2550,64000,448000,396000,"Congestion avoidance"],[1.016946,24640.1,2550,64000,449000,397000,"Congestion avoidance"],[1.045953,24680.68,2550,64000,450000,398000,"Congestion avoidance"],[1.046101,24721.2,2550,64000,451000,399000,"Congestion avoidance"],[1.046186,24761.65,2550,64000,452000,400000,"Congestion avoidance"],[1.046255,24802.04,2550,64000,453000,401000,"Congestion avoidance"],[1.046365,24842.36,2550,64000,454000,402000,"Congestion avoidance"],[1.046442,24882.61,2550,64000,455000,403000,"Congestion avoidance"],[1.04652,24922.8,2550,64000,456000,404000,"Congestion avoidance"],[1.046552,24962.92,2550,64000,457000,405000,"Congestion avoidance"],[1.046597,25002.98,2550,64000,458000,406000,"Congestion avoidance"],[1.046652,25042.98,2550,64000,460000,407000,"Congestion avoidance"],[1.046682,25082.91,2550,64000,461000,408000,"Congestion avoidance"],[1.04672,25122.78,2550,64000,462000,409000,"Congestion avoidance"],[1.046749,25162.58,2550,64000,463000,410000,"Congestion avoidance"],[1.046781,25202.32,2550,64000,464000,411000,"Congestion avoidance"],[1.04681,25242.0,2550,64000,465000,412000,"Congestion avoidance"],[1.046837,25281.62,2550,64000,466000,413000,"Congestion avoidance"],[1.046869,25321.17,2550,64000,467000,414000,"Congestion avoidance"],[1.0469,25360.66,2550,64000,468000,415000,"Congestion avoidance"],[1.046974,25400.1,2550,64000,469000,416000,"Congestion avoidance"],[1.047043,25439.47,2550,64000,470000,417000,"Congestion avoidance"],[1.047074,25478.78,2550,64000,471000,418000,"Congestion avoidance"],[1.047139,25518.02,2550,64000,472000,419000,"Congestion avoidance"],[1.047168,25557.21,2550,64000,473000,420000,"Congestion avoidance"],[1.047194,25596.34,2550,64000,474000,421000,"Congestion avoidance"],[1.076491,25635.41,2550,64000,475000,422000,"Congestion avoidance"],[1.076617,25674.42,2550,64000,476000,423000,"Congestion avoidance"],[1.076682,25713.37,2550,64000,477000,424000,"Congestion avoidance"],[1.07676,25752.26,2550,64000,478000,425000,"Congestion avoidance"],[1.076837,25791.09,2550,64000,479000,426000,"Congestion avoidance"],[1.076926,25829.86,2550,64000,480000,427000,"Congestion avoidance"],[1.076997,25868.57,2550,64000,481000,428000,"Congestion avoidance"],[1.077029,25907.23,2550,64000,482000,429000,"Congestion avoidance"],[1.077095,25945.83,2550,64000,483000,430000,"Congestion avoidance"],[1.077166,25984.37,2550,64000,484000,431000,"Congestion avoidance"],[1.077205,26022.86,2550,64000,485000,432000,"Congestion avoidance"],[1.077579,26061.29,2550,64000,487000,433000,"Congestion avoidance"],[1.077628,26099.66,2550,64000,488000,434000,"Congestion avoidance"],[1.077663,26137.97,2550,64000,489000,435000,"Congestion avoidance"],[1.077693,26176.23,2550,64000,490000,436000,"Congestion avoidance"],[1.077722,26214.43,2550,64000,491000,437000,"Congestion avoidance"],[1.077751,26252.58,2550,64000,492000,438000,"Congestion avoidance"],[1.077778,26290.67,2550,64000,493000,439000,"Congestion avoidance"],[1.077805,26328.71,2550,64000,494000,440000,"Congestion avoidance"],[1.077832,26366.69,2550,64000,495000,441000,"Congestion avoidance"],[1.077861,26404.62,2550,64000,496000,442000,"Congestion avoidance"],[1.077888,26442.49,2550,64000,497000,443000,"Congestion avoidance"],[1.077914,26480.31,2550,64000,498000,444000,"Congestion avoidance"],[1.077942,26518.07,2550,64000,499000,445000,"Congestion avoidance"],[1.077973,26555.78,2550,64000,500000,446000,"Congestion avoidance"],[1.107023,26593.44,2550,64000,501000,447000,"Congestion avoidance"],[1.107108,26631.04,2550,64000,502000,448000,"Congestion avoidance"],[1.107191,26668.59,2550,64000,503000,449000,"Congestion avoidance"],[1.107232,26706.09,2550,64000,504000,450000,"Congestion avoidance"],[1.107369,26743.53,2550,64000,505000,451000,"Congestion avoidance"],[1.107517,26780.92,2550,64000,506000,452000,"Congestion avoidance"],[1.107558,26818.26,2550,64000,507000,453000,"Congestion avoidance"],[1.107591,26855.55,2550,64000,508000,454000,"Congestion avoidance"],[1.107626,26892.79,2550,64000,509000,455000,"Congestion avoidance"],[1.107656,26929.97,2550,64000,510000,456000,"Congestion avoidance"],[1.107686,26967.11,2550,64000,511000,457000,"Congestion avoidance"],[1.107799,27004.19,2550,64000,512000,458000,"Congestion avoidance"],[1.107905,27041.22,2550,64000,514000,459000,"Congestion avoidance"],[1.107981,27078.2,2550,64000,515000,460000,"Congestion avoidance"],[1.10805,27115.13,2550,64000,516000,461000,"Congestion avoidance"],[1.108086,27152.01,2550,64000,517000,462000,"Congestion avoidance"],[1.108154,27188.84,2550,64000,518000,463000,"Congestion avoidance"],[1.108213,27225.62,2550,64000,519000,464000,"Congestion avoidance"],[1.108243,27262.35,2550,64000,520000,465000,"Congestion avoidance"],[1.108275,27299.03,2550,64000,521000,466000,"Congestion avoidance"],[1.108335,27335.66,2550,64000,522000,467000,"Congestion avoidance"],[1.108368,27372.24,2550,64000,523000,468000,"Congestion avoidance"],[1.108404,27408.78,2550,64000,524000,469000,"Congestion avoidance"],[1.108435,27445.26,2550,64000,525000,470000,"Congestion avoidance"],[1.108462,27481.7,2550,64000,526000,471000,"Congestion avoidance"],[1.108491,27518.09,2550,64000,527000,472000,"Congestion avoidance"],[1.137713,27554.43,2550,64000,528000,473000,"Congestion avoidance"],[1.137878,27590.72,2550,64000,529000,474000,"Congestion avoidance"],[1.137922,27626.96,2550,64000,530000,475000,"Congestion avoidance"],[1.137958,27663.16,2550,64000,531000,476000,"Congestion avoidance"],[1.137994,27699.31,2550,64000,532000,477000,"Congestion avoidance"],[1.138076,27735.41,2550,64000,533000,478000,"Congestion avoidance"],[1.138108,27771.46,2550,64000,534000,479000,"Congestion avoidance"],[1.138139,27807.47,2550,64000,535000,480000,"Congestion avoidance"],[1.138208,27843.43,2550,64000,536000,481000,"Congestion avoidance"],[1.138273,27879.35,2550,64000,537000,482000,"Congestion avoidance"],[1.138366,27915.22,2550,64000,538000,483000,"Congestion avoidance"],[1.138458,27951.04,2550,64000,539000,484000,"Congestion avoidance"],[1.138539,27986.82,2550,64000,540000,485000,"Congestion avoidance"],[1.138644,28022.55,2550,64000,541000,486000,"Congestion avoidance"],[1.138686,28058.23,2550,64000,541000,487000,"Congestion avoidance"],[1.138696,28093.87,2550,64000,541000,488000,"Congestion avoidance"],[1.138705,28129.47,2550,64000,541000,489000,"Congestion avoidance"],[1.138713,28165.02,2550,64000,541000,490000,"Congestion avoidance"],[1.138721,28200.52,2550,64000,541000,491000,"Congestion avoidance"],[1.13873,28235.98,2550,64000,541000,492000,"Congestion avoidance"],[1.138738,28271.4,2550,64000,541000,493000,"Congestion avoidance"],[1.138746,28306.77,2550,64000,541000,494000,"Congestion avoidance"],[1.138753,28342.1,2550,64000,541000,495000,"Congestion avoidance"],[1.138761,28377.38,2550,64000,541000,496000,"Congestion avoidance"],[1.138769,28412.62,2550,64000,541000,497000,"Congestion avoidance"],[1.138776,28447.82,2550,64000,541000,498000,"Congestion avoidance"],[1.138784,28482.97,2550,64000,541000,499000,"Congestion avoidance"],[1.168268,28518.08,2550,64000,541000,500000,"Congestion avoidance"],[1.168319,28553.14,2550,64000,541000,501000,"Congestion avoidance"],[1.168334,28588.17,2550,64000,541000,502000,"Congestion avoidance"],[1.168346,28623.14,2550,64000,541000,503000,"Congestion avoidance"],[1.168357,28658.08,2550,64000,541000,504000,"Congestion avoidance"],[1.168366,28692.98,2550,64000,541000,505000,"Congestion avoidance"],[1.168375,28727.83,2550,64000,541000,506000,"Congestion avoidance"],[1.168431,28762.64,2550,64000,541000,507000,"Congestion avoidance"],[1.168441,28797.4,2550,64000,541000,508000,"Congestion avoidance"],[1.168593,28832.13,2550,64000,541000,509000,"Congestion avoidance"],[1.168605,28866.81,2550,64000,541000,510000,"Congestion avoidance"],[1.168718,28901.46,2550,64000,541000,511000,"Congestion avoidance"],[1.234055,1000.0,14450,64000,542000,511000,"Slow start"],[1.264667,2000.0,14450,64000,542000,512000,"Slow start"],[1.296149,2000.0,14450,64000,542000,512000,"Slow start"]],"events":[[0,"CONN","SYN -> SYN-ACK -> ACK (ESTABLISHED)",null],[0.123471,"PHASE","Congestion avoidance",15],[0.246034,"LOSS","Seq #96 dropped by channel",96],[0.276899,"FAST_RTX","3 dup ACKs for Seq #96 -> [RETRANSMIT] Seq #96 (cwnd=13.20 MSS, ssthresh=10.20 MSS)",96],[0.307419,"PHASE","Congestion avoidance",96],[0.337553,"FAST_RTX","3 dup ACKs for Seq #97 -> [RETRANSMIT] Seq #97 (cwnd=8.10 MSS, ssthresh=5.10 MSS)",97],[0.368229,"PHASE","Congestion avoidance",97],[0.433454,"TIMEOUT","Seq #98 -> [RETRANSMIT] Window Seq #98..#124 (cwnd reset to 1 MSS)",98],[0.464128,"PHASE","Congestion avoidance",99],[1.138627,"LOSS","Seq #512 dropped by channel",512],[1.233942,"TIMEOUT","Seq #512 -> [RETRANSMIT] Window Seq #512..#512 (cwnd reset to 1 MSS)",512]]};
+const replay = recording !== null;
+const byId = id => document.getElementById(id);
+const namespace = "http://www.w3.org/2000/svg";
+
+let state = {meta: {status: "Waiting"}, points: [], events: []};
+let cursor = 0;
+let playing = false;
+let lastFrame = 0;
+let selectedEvent = -1;
+
+const format = (number, digits = 1) =>
+    number.toLocaleString("en-US", {maximumFractionDigits: digits});
+const seconds = time => time.toFixed(3) + " s";
+const meanRate = point => point[0] > 0 ? point[4] / 1024 / point[0] : 0;
+const duration = () => state.points.length ? state.points[state.points.length - 1][0] : 0;
+
+function sampleAtOrBefore(time) {
+    const points = state.points;
+    let low = 0;
+    let high = points.length;
+    while (low < high) {
+        const middle = (low + high) >> 1;
+        if (points[middle][0] <= time) low = middle + 1;
+        else high = middle;
+    }
+    return Math.max(0, low - 1);
+}
+
+function svgElement(tag, attributes, text) {
+    const element = document.createElementNS(namespace, tag);
+    for (const [name, value] of Object.entries(attributes)) {
+        element.setAttribute(name, value);
+    }
+    if (text !== undefined) element.textContent = text;
+    return element;
+}
+
+function drawChart(id, showRate, hasCongestionControl) {
+    const svg = byId(id);
+    const width = Math.max(240, svg.clientWidth);
+    const height = svg.clientHeight;
+    const left = 46, right = width - 13, top = 12, bottom = height - 25;
+    const points = state.points;
+    const timeSpan = duration() || 1;
+    const series = showRate ? [meanRate] : [];
+    if (!showRate && hasCongestionControl) {
+        series.push(point => point[1] / 1000, point => point[2] / 1000);
+    }
+    let maximum = 1;
+    for (const point of points) {
+        for (const measure of series) maximum = Math.max(maximum, measure(point));
+    }
+    const unit = Math.pow(10, Math.floor(Math.log10(maximum / 3)));
+    const tick = Math.ceil(maximum / 3 / unit) * unit;
+    const x = time => left + time / timeSpan * (right - left);
+    const y = value => bottom - value / (3 * tick) * (bottom - top);
+
+    svg.setAttribute("viewBox", [0, 0, width, height].join(" "));
+    svg.replaceChildren();
+    for (let index = 0; index <= 3; index++) {
+        const value = tick * index;
+        svg.append(
+            svgElement("line", {x1: left, x2: right, y1: y(value), y2: y(value), stroke: "#e0e6df"}),
+            svgElement("text", {x: left - 6, y: y(value) + 3, "text-anchor": "end", class: "axis"}, format(value))
+        );
+    }
+    for (let index = 0; index <= 4; index++) {
+        const time = index / 4 * timeSpan;
+        const anchor = index === 4 ? "end" : (index === 0 ? "start" : "middle");
+        svg.append(svgElement("text", {x: x(time), y: height - 6, "text-anchor": anchor, class: "axis"},
+                              format(time, 2) + "s"));
+    }
+    series.forEach((measure, index) => {
+        if (!points.length) return;
+        let path = "M" + x(points[0][0]).toFixed(1) + " " + y(measure(points[0])).toFixed(1);
+        // Keep full resolution in the recording; limit only the displayed line.
+        const stride = Math.max(1, Math.floor(points.length / (width * 2)));
+        for (let i = 1; i < points.length; i++) {
+            if (i % stride && i !== points.length - 1) continue;
+            const xx = x(points[i][0]).toFixed(1);
+            const yy = y(measure(points[i])).toFixed(1);
+            path += showRate ? " L" + xx + " " + yy : " H" + xx + " V" + yy;
+        }
+        svg.append(svgElement("path", {
+            d: path, fill: "none", stroke: index ? "#b4622b" : "#087365",
+            "stroke-width": index ? 1.6 : 2.3, "stroke-dasharray": index ? "6 4" : "none"
+        }));
+    });
+    if (!series.length && points.length) {
+        svg.append(svgElement("text", {x: (left + right) / 2, y: (top + bottom) / 2,
+                               "text-anchor": "middle", class: "axis"},
+                              "Congestion control is inactive in this mode"));
+    }
+    if (replay && points.length) {
+        svg.append(svgElement("line", {x1: x(cursor), x2: x(cursor), y1: top, y2: bottom,
+                                      stroke: "#405769", "stroke-dasharray": "3 4"}));
+    }
+}
+
+function stopPlayback() {
+    playing = false;
+    byId("play").textContent = "Play";
+}
+
+function jumpToEvent(index) {
+    if (!replay || index < 0 || index >= state.events.length) return;
+    stopPlayback();
+    selectedEvent = index;
+    const time = state.events[index][0];
+    const sample = sampleAtOrBefore(time);
+    const points = state.points;
+    // Protocol messages are logged just before their updated state snapshot.
+    const nextPoint = points[sample + 1];
+    cursor = points[sample] && points[sample][0] < time && nextPoint ? nextPoint[0] : time;
+    cursor = Math.min(duration(), cursor);
+    draw();
+}
+
+function filteredEvents() {
+    const filter = byId("filter").value;
+    return state.events.map((event, index) => [event, index])
+        .filter(([event]) => !filter || filter === event[1]);
+}
+
+function drawEvents() {
+    const list = byId("eventlist");
+    const scroll = list.scrollTop;
+    const rows = filteredEvents().reverse().slice(0, 220);
+    list.replaceChildren();
+    for (const [event, index] of rows) {
+        const [time, kind, message] = event;
+        const row = document.createElement(replay ? "button" : "div");
+        row.className = "event";
+        if (index === selectedEvent) row.classList.add("current");
+        if (["TIMEOUT", "LOSS", "CORRUPT"].includes(kind)) row.classList.add("failure");
+        if (kind === "FAST_RTX") row.classList.add("recovery");
+        if (replay) row.onclick = () => jumpToEvent(index);
+
+        const stamp = document.createElement("time");
+        stamp.textContent = time.toFixed(3) + "s";
+        const description = document.createElement("span");
+        const label = document.createElement("span");
+        label.className = "evtname";
+        label.textContent = kind;
+        description.append(label, document.createTextNode(message));
+        row.append(stamp, description);
+        list.append(row);
+    }
+    if (!rows.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No matching events.";
+        list.append(empty);
+    }
+    list.scrollTop = scroll;
+}
+
+function draw(refreshEvents = true) {
+    const meta = state.meta;
+    const point = state.points.length ? state.points[sampleAtOrBefore(cursor)] : null;
+    const cc = ["gbn", "sr"].includes(meta.mode);
+    const label = meta.name ? [meta.name, format(meta.size, 0) + " B", meta.mode,
+                              cc ? meta.cc.toUpperCase() : ""].filter(Boolean).join("  /  ")
+                            : "Waiting for a sender command";
+    byId("file").textContent = label;
+    byId("badge").textContent = (replay ? "Replay · " : "") + (meta.status || "Waiting");
+    byId("badge").className = "badge" + (meta.status === "Transferring" ? " live" : "");
+    byId("phase").textContent = point ? point[6] : "";
+    byId("cwnd").textContent = point && cc ? format(point[1] / 1000, 2) : "—";
+    byId("thresh").textContent = point && cc ? format(point[2] / 1000, 2) : "—";
+    byId("rwnd").textContent = point ? format(point[3], 0) : "—";
+    byId("rate").textContent = point ? format(meanRate(point)) : "—";
+    byId("integrity").textContent = meta.integrity ? "Final integrity: " + meta.integrity +
+        "   /   Retransmissions: " + meta.retx + "   /   Fast: " + meta.fast : "";
+    byId("clock").textContent = point ? "Elapsed " + seconds(cursor) + "   /   " +
+        format(point[5], 0) + " B confirmed" : "";
+    byId("slider").value = duration() ? Math.round(cursor / duration() * 10000) : 0;
+    byId("scrubtime").textContent = seconds(cursor);
+    drawChart("wndplot", false, cc);
+    drawChart("rateplot", true, cc);
+    if (refreshEvents) drawEvents();
+}
+
+function stepEvent(direction) {
+    const matches = filteredEvents().filter(([event, index]) => {
+        if (selectedEvent >= 0) return direction > 0 ? index > selectedEvent : index < selectedEvent;
+        return direction > 0 ? event[0] > cursor : event[0] < cursor;
+    });
+    if (matches.length) {
+        jumpToEvent((direction > 0 ? matches[0] : matches[matches.length - 1])[1]);
+    }
+}
+
+function animate(now) {
+    if (!playing) return;
+    cursor = Math.min(duration(), cursor + (now - lastFrame) / 1000 * Number(byId("speed").value));
+    lastFrame = now;
+    draw(false);
+    if (cursor >= duration()) stopPlayback();
+    else requestAnimationFrame(animate);
+}
+
+byId("slider").oninput = () => {
+    stopPlayback();
+    selectedEvent = -1;
+    cursor = Number(byId("slider").value) / 10000 * duration();
+    draw();
+};
+byId("next").onclick = () => stepEvent(1);
+byId("prev").onclick = () => stepEvent(-1);
+byId("filter").onchange = drawEvents;
+byId("play").onclick = () => {
+    if (playing) {
+        stopPlayback();
+        return;
+    }
+    if (cursor >= duration()) cursor = 0;
+    selectedEvent = -1;
+    drawEvents();
+    playing = true;
+    byId("play").textContent = "Pause";
+    lastFrame = performance.now();
+    requestAnimationFrame(animate);
+};
+window.addEventListener("resize", () => draw(false));
+
+window.miniTCPFeed = data => {
+    state = data;
+    cursor = duration();
+    draw();
+};
+
+if (replay) {
+    state = recording;
+    cursor = duration();
+    byId("title").textContent = "Transfer replay";
+    document.title = "Mini-TCP · Transfer replay";
+    byId("controls").hidden = false;
+    draw();
+} else {
+    draw();
+    let pending = false;
+    function poll() {
+        if (pending) return;
+        pending = true;
+        const script = document.createElement("script");
+        script.src = "live_state.js?v=" + Date.now();
+        script.onload = script.onerror = () => {
+            pending = false;
+            script.remove();
+        };
+        document.body.appendChild(script);
+    }
+    poll();
+    setInterval(poll, 240);
+}
+</script>
+<script id="minitcp-i18n">
+(()=>{'use strict';
+const exact={"Mini-TCP · Transfer monitor": "Mini-TCP · پایش انتقال", "MINI-TCP / ULTIMATE EDITION": "MINI-TCP / نسخه نهایی V4", "Network Command Center": "مرکز فرماندهی شبکه", "Live UDP endpoints · dual protocol consoles · packet-level inspection": "ارتباط واقعی UDP، کنسول‌های مستقل و تحلیل دقیق بسته‌ها", "● LOCAL LAB": "● آزمایشگاه محلی", "● RUNNING REAL UDP": "● انتقال واقعی UDP در جریان", "● LAB OFFLINE": "● ارتباط با آزمایشگاه قطع است", "01 / Network Battle": "۰۱ / رقابت پروتکل‌ها", "Four protocols. One channel model.": "چهار پروتکل، یک مدل کانال مشترک", "02 / Packet Journey": "۰۲ / سفر بسته‌ها", "Follow individual packet attempts.": "مسیر هر تلاش ارسال بسته را دنبال کنید.", "03 / Chaos Lab": "۰۳ / آزمایشگاه اختلال", "Change faults while transferring.": "خطاهای شبکه را هنگام انتقال تغییر دهید.", "Battle settings": "تنظیمات رقابت", "Connecting…": "در حال اتصال…", "Perfect": "شبکه بی‌خطا", "Unstable Wi-Fi": "وای‌فای ناپایدار", "Satellite": "ارتباط ماهواره‌ای", "Extreme": "اختلال شدید", "Protocol": "پروتکل", "Packet loss": "اتلاف بسته", "Bit corruption": "خرابی بیت", "Reordering": "جابه‌جایی ترتیب", "One-way delay": "تأخیر یک‌طرفه", "Fault seed": "بذر تصادفی خطا (Seed)", "Blank = random": "خالی = تصادفی", "Start battle": "شروع رقابت", "Apply live faults": "اعمال زنده خطاها", "Stop": "توقف", "All data transfers use the original Mini-TCP implementation. Each lane uses an isolated localhost receiver and output directory; temporary received files are removed after the run. No Internet required.": "تمام انتقال‌ها با هسته اصلی Mini-TCP انجام می‌شوند. هر مسیر گیرنده محلی و پوشه خروجی مستقل دارد؛ فایل‌های موقت پس از آزمایش حذف می‌شوند. اینترنت لازم نیست.", "Protocol race": "رقابت پروتکل‌ها", "Select settings and start a real experiment.": "تنظیمات را انتخاب و یک آزمایش واقعی را آغاز کنید.", "Packet Journey": "سفر بسته‌ها", "Real observations: outgoing attempts at channel entry, checksum-valid arrivals at receiver, incoming replies at sender. Motion is illustrative, not measured flight time.": "مشاهدات واقعی: تلاش ارسال در ورودی کانال، دریافت بسته با جمع کنترلی معتبر در گیرنده و دریافت پاسخ در فرستنده. حرکت بسته نمایشی است و زمان واقعی عبور نیست.", "SENDER": "فرستنده", "RECEIVER": "گیرنده", "UDP endpoint": "نقطه ارتباط UDP", "UNRELIABLE CHANNEL": "کانال ناپایدار", "Awaiting packet observations": "در انتظار ثبت بسته‌ها", "Play": "پخش", "Pause": "مکث", "‹ Event": "رویداد قبلی", "Event ›": "رویداد بعدی", "Follow live": "دنبال کردن زنده", "Following live": "در حال دنبال کردن زنده", "No event selected": "رویدادی انتخاب نشده است", "0 events": "۰ رویداد", "Faults / recovery / control": "خطاها / بازیابی / کنترل", "All packets & events": "تمام بسته‌ها و رویدادها", "Dropped data": "بسته‌های حذف‌شده", "Corruption": "خرابی بسته", "Retransmissions": "ارسال‌های مجدد", "Incoming replies": "پاسخ‌های دریافتی", "Receiver arrivals": "بسته‌های ورودی گیرنده", "Receiver replies": "پاسخ‌های گیرنده", "Checksum rejects": "بسته‌های ردشده به دلیل Checksum", "LIVE ENDPOINT TELEMETRY": "پایش زنده دو طرف ارتباط", "Two real UDP endpoints · independent event streams": "دو نقطه واقعی UDP با جریان مستقل رویدادها", "Export session report ↓": "دریافت گزارش نشست ↓", "SENDER CONSOLE": "کنسول فرستنده", "TRANSMIT / ACK / RETRY": "ارسال / ACK / ارسال مجدد", "Waiting for a sender session…": "در انتظار نشست فرستنده…", "Sender-side socket observations and protocol decisions · live stream": "مشاهدات سوکت و تصمیم‌های پروتکل در فرستنده — زنده", "RECEIVER CONSOLE": "کنسول گیرنده", "UDP LISTENER / CHECKSUM / FILE SINK": "دریافت UDP / جمع کنترلی / ذخیره فایل", "Waiting for a receiver session…": "در انتظار نشست گیرنده…", "Receiver-side UDP arrivals, checksum decisions, ACK replies and saved-file status": "دریافت UDP، بررسی Checksum، پاسخ ACK و وضعیت ذخیره فایل", "Packet Inspector": "تحلیلگر بسته‌ها", "Select an event to inspect": "یک رویداد را برای بررسی انتخاب کنید", "Direction": "جهت انتقال", "Packet / Flags": "بسته / پرچم‌ها", "Sequence (relative)": "شماره ترتیب (نسبی)", "ACK (relative)": "شماره ACK (نسبی)", "Raw Sequence · 32-bit": "شماره ترتیب اصلی · ۳۲ بیت", "Raw ACK · 32-bit": "شماره ACK اصلی · ۳۲ بیت", "Receive Window": "پنجره دریافت", "Checksum": "جمع کنترلی (Checksum)", "Checksum status": "وضعیت جمع کنترلی", "Header size": "اندازه سرآیند", "Payload size": "اندازه داده", "Attempt / Delay": "تلاش / تأخیر", "Payload preview · first 16 bytes": "پیش‌نمایش داده · ۱۶ بایت اول", "Packet fields are populated from the selected real protocol observation.": "فیلدهای بسته از رویداد واقعی انتخاب‌شده استخراج می‌شوند.", "Real simultaneous transfers with an identical seed and identical fault probabilities. Raw progress measures attempted bytes; reliable lanes measure acknowledged bytes.": "انتقال‌های هم‌زمان واقعی با بذر و احتمال خطای یکسان. پیشرفت UDP خام بر اساس بایت‌های تلاش‌شده و پروتکل‌های مطمئن بر اساس بایت‌های تأییدشده است.", "Same seed + segment + attempt yields the same injected faults across modes. Wall-clock rates also reflect local CPU scheduling.": "بذر، شماره قطعه و شماره تلاش یکسان، خطای تزریقی یکسان ایجاد می‌کنند. نرخ واقعی به زمان‌بندی پردازنده هم وابسته است.", "Journey settings": "تنظیمات سفر بسته‌ها", "Controlled packet experiment": "آزمایش کنترل‌شده بسته‌ها", "A real transfer with a first-attempt drop near the middle (up to packet 96) and at the final packet.": "انتقال واقعی با حذف اولین تلاش یک بسته میانی (حداکثر بسته ۹۶) و بسته پایانی.", "Start journey": "شروع سفر بسته‌ها", "The fault plan replaces the probability sliders for this experiment. Select a slower delay for a more visible demo.": "در این آزمایش برنامه خطای هدفمند جایگزین احتمال‌ها می‌شود. برای نمایش بهتر تأخیر بیشتری انتخاب کنید.", "Chaos settings": "تنظیمات اختلال", "Live fault experiment": "آزمایش زنده خطاها", "Watch recovery and adjust loss, corruption and reordering on future DATA attempts.": "بازیابی را مشاهده کنید و احتمال حذف، خرابی و جابه‌جایی تلاش‌های بعدی DATA را تغییر دهید.", "Start transfer": "شروع انتقال", "One-way delay is fixed at connection setup. During a run you can apply new probabilities without changing delay.": "تأخیر یک‌طرفه هنگام ایجاد اتصال ثابت می‌شود. حین اجرا می‌توانید احتمال‌های خطا را بدون تغییر تأخیر اعمال کنید.", "Goodput": "نرخ داده مفید (Goodput)", "Goodput (at finish)": "نرخ مفید در پایان", "ACK goodput est.": "برآورد نرخ مفید تأییدشده", "Time": "زمان", "Checksum-valid arrival at receiver (not necessarily accepted)": "ورود بسته با Checksum معتبر به گیرنده (نه لزوماً پذیرش)", "Receiver rejected a corrupt packet": "گیرنده بسته خراب را رد کرد", "Dropped in channel": "بسته در کانال حذف شد", "Corrupted attempt (not a verified delivery)": "تلاش ارسال خراب (تحویل تأیید نشده)", "Receiver response queued toward Sender": "پاسخ گیرنده در صف ارسال به فرستنده", "Incoming packet observed at sender": "بسته ورودی در فرستنده ثبت شد", "Outgoing attempt · not proof of delivery": "تلاش ارسال؛ به معنی تحویل نیست", "Waiting for endpoint packets…": "در انتظار بسته‌های ارتباط…", "Run an experiment to start this endpoint…": "برای فعال شدن این نقطه، آزمایشی اجرا کنید…", "No matching events yet": "هنوز رویداد مطابق فیلتر وجود ندارد", "SENDER → RECEIVER": "فرستنده → گیرنده", "RECEIVER → SENDER": "گیرنده → فرستنده", "SENDER → CHANNEL": "فرستنده → کانال", "(empty)": "خالی", "UDP transport lab": "آزمایشگاه انتقال UDP", "Waiting": "در انتظار", "Transfer monitor": "پایش انتقال", "Waiting for a sender command": "در انتظار دستور فرستنده", "Congestion window": "پنجره ازدحام", "Slow-start threshold": "آستانه شروع آهسته", "Mean throughput": "میانگین نرخ انتقال", "Receive window": "پنجره دریافت", "Replay": "بازپخش", "Transfer replay": "بازپخش انتقال", "Congestion control": "کنترل ازدحام", "Data throughput": "نرخ انتقال داده", "KiB/s · cumulative mean": "KiB/s · میانگین تجمعی", "Protocol events": "رویدادهای پروتکل", "All events": "تمام رویدادها", "Congestion control is inactive in this mode": "کنترل ازدحام در این حالت غیرفعال است", "No matching events.": "رویدادی مطابق فیلتر وجود ندارد.", "Slow start": "شروع آهسته (Slow Start)", "Slow Start": "شروع آهسته (Slow Start)", "Congestion avoidance": "اجتناب از ازدحام (CA)", "Congestion Avoidance": "اجتناب از ازدحام (CA)", "Fast recovery": "بازیابی سریع (FR)", "Fast Recovery": "بازیابی سریع (FR)", "Transferring": "در حال انتقال", "Measurements at the current cursor": "اندازه‌گیری‌ها در زمان انتخاب‌شده", "Replay controls": "کنترل‌های بازپخش", "Previous protocol event": "رویداد قبلی پروتکل", "Previous event": "رویداد قبلی", "Next protocol event": "رویداد بعدی پروتکل", "Next event": "رویداد بعدی", "Replay time": "زمان بازپخش", "Playback speed": "سرعت بازپخش", "Congestion window and threshold over time": "تغییر پنجره ازدحام و آستانه در زمان", "Measured throughput over time": "نرخ انتقال اندازه‌گیری‌شده در زمان", "Filter events": "فیلتر رویدادها", "Packet path from sender to receiver": "مسیر بسته از فرستنده به گیرنده", "Packet event index": "شماره رویداد بسته", "Event filter": "فیلتر رویدادها", "Independent live endpoint consoles": "کنسول‌های زنده مستقل", "Request failed": "درخواست ناموفق بود", "Mini-TCP Ultimate | Network Command Center": "Mini-TCP Ultimate | مرکز فرماندهی شبکه", "Mini-TCP · Transfer replay": "Mini-TCP · بازپخش انتقال", "LOSS": "LOSS", "CORRUPT": "CORRUPT", "REORDER": "REORDER", "FAST_RTX": "FAST_RTX", "TIMEOUT": "TIMEOUT", "FLOW": "FLOW", "PHASE": "PHASE"}, phrases=[["UDP datagram received from ", "دیتاگرام UDP دریافت‌شده از "], ["UDP reply to ", "پاسخ UDP به "], [" · queued delay ", " · تأخیر صف "], [" payload bytes", " بایت داده"], ["Checksum rejected at receiver; header sequence hint ", "Checksum در گیرنده رد شد؛ شماره احتمالی سرآیند "], [" (not trusted)", " (غیرقابل اعتماد)"], [" missing ", " مفقود "], [" packets", " بسته"], ["Highest goodput among verified MATCH runs: ", "بیشترین نرخ مفید در انتقال‌های سالم (MATCH): "], ["No verified MATCH run. Seed ", "هیچ انتقال سالم تأیید نشد. بذر: "], ["Experiment finished · seed ", "آزمایش پایان یافت · بذر: "], ["Running · seed ", "در حال اجرا · بذر: "], ["BEST GOODPUT (MATCH)", "بیشترین نرخ مفید (MATCH)"], ["Saved bytes", "بایت‌های ذخیره‌شده"], ["Attempted bytes", "بایت‌های تلاش‌شده"], ["Acknowledged bytes", "بایت‌های تأییدشده"], [" fast retransmit events", " رویداد ارسال مجدد سریع"], [" timeouts", " انقضای زمان"], [" attempts", " تلاش"], [" throughput ", " نرخ انتقال "], [" · seed ", " · بذر "], [" filtered events", " رویداد فیلترشده"], [" recorded observations", " مشاهده ثبت‌شده"], [" omitted after capture limit", " رویداد حذف‌شده پس از سقف ثبت"], [" time relative to experiment launch", " زمان نسبی از آغاز آزمایش"], ["See event details", "جزئیات رویداد را ببینید"], ["ACK field ", "فیلد ACK "], [" · attempt ", " · تلاش "], [" dropped before UDP socket", " حذف پیش از سوکت UDP"], [" bit flipped before UDP socket", " تغییر بیت پیش از سوکت UDP"], [" observed at sender", " ثبت در فرستنده"], [" checksum valid at receiver (not necessarily accepted)", " Checksum معتبر در گیرنده (نه لزوماً پذیرش)"], [" queued on sender channel", " در صف کانال فرستنده"], [" · scheduled ", " · زمان‌بندی "], [" · queued ", " · در صف "], [" received at sender", " دریافت در فرستنده"], ["UDP listener bound at ", "گیرنده UDP فعال در "], ["UDP socket bound at ", "سوکت UDP فعال در "], ["Peer receiver is ", "نشانی گیرنده: "], ["Receiver saved and verified ", "گیرنده ذخیره و تأیید کرد: "], ["Live settings: ", "تنظیمات زنده: "], ["already accepted -> ACK repeated", "قبلاً پذیرفته شده؛ ACK تکرار شد"], ["Expected Seq ", "شماره مورد انتظار "], [", got ", "، دریافت شد "], [" -> discarded, resent ACK ", " ← رد شد؛ ارسال دوباره ACK "], ["outside available receive window", "خارج از پنجره دریافت مجاز"], [" held for ", " در بافر تا رسیدن "], [" -> individual ACK ", " ← ACK مستقل "], ["corrupted -> packet discarded.", "خراب است؛ بسته رد شد."], ["Datagram or file rejected: ", "دیتاگرام یا فایل رد شد: "], ["confirmed after retransmission", "پس از ارسال مجدد تأیید شد"], ["Receiver advertised rwnd = ", "گیرنده rwnd را اعلام کرد: "], [" -> pausing data transmission", " ← توقف ارسال داده"], [" -> resuming transmission", " ← ادامه ارسال"], ["Sending Zero Window Probe...", "ارسال کاوش پنجره صفر (ZWP)…"], ["3 dup ACKs for Seq ", "۳ ACK تکراری برای بسته "], ["cwnd reset to 1 MSS", "بازنشانی cwnd به 1 MSS"], ["Repeated FIN during TIME_WAIT -> ACK again", "FIN تکراری در TIME_WAIT؛ ارسال دوباره ACK"], [" dropped by channel", " در کانال حذف شد"], [" bit flipped by channel", " بیت بسته در کانال تغییر کرد"], [" delayed behind ", " با تأخیر پس از "], ["Final integrity: ", "صحت نهایی فایل: "], ["Retransmissions: ", "ارسال مجدد: "], ["Fast: ", "ارسال سریع: "], ["Elapsed ", "زمان سپری‌شده "], [" B confirmed", " بایت تأییدشده"], ["Replay · ", "بازپخش · "], [" bytes", " بایت"], [" SIDE · ", " · طرف ارتباط · "]];
+const key='minitcp-ui-language-v4'; let lang='en';
+try{lang=localStorage.getItem(key)==='fa'?'fa':'en'}catch(_){}
+const original=new WeakMap(),attrs=new WeakMap();
+function tr(s){if(lang!=='fa'||!s.trim())return s;const trimmed=s.trim();if(Object.hasOwn(exact,trimmed))return s.replace(trimmed,exact[trimmed]);let v=s.replace(/^Saved (.+) \((.+)\)\.$/, 'فایل $1 ذخیره شد ($2).');for(const [a,b] of phrases)v=v.split(a).join(b);return v;}
+function translateText(n){if(!n.parentElement||n.parentElement.closest('script,style,#language-switch,[data-raw]'))return;let rec=original.get(n);if(!rec||n.data!==rec.last)rec={source:n.data,last:n.data};const next=tr(rec.source);rec.last=next;original.set(n,rec);if(n.data!==next)n.data=next;}
+function translateElement(el){if(el.nodeType!==1||el.closest('script,style,#language-switch,[data-raw]'))return;if(el.tagName==='OPTION'&&!el.hasAttribute('value'))el.setAttribute('value',el.textContent);let rec=attrs.get(el)||{};for(const a of ['aria-label','title','placeholder']){const now=el.getAttribute(a);if(now===null)continue;let r=rec[a];if(!r||r.last!==now)r={source:now,last:now};r.last=tr(r.source);rec[a]=r;if(now!==r.last)el.setAttribute(a,r.last);}attrs.set(el,rec);}
+function walk(node){if(node.nodeType===3){translateText(node);return;}if(node.nodeType!==1)return;if(node.closest('script,style,#language-switch,[data-raw]'))return;translateElement(node);const w=document.createTreeWalker(node,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);while(w.nextNode()){const n=w.currentNode;if(n.nodeType===3)translateText(n);else translateElement(n);}}
+const observer=new MutationObserver(records=>{observer.disconnect();for(const r of records){if(r.type==='characterData')translateText(r.target);else for(const n of r.addedNodes)walk(n);}observe();});
+function observe(){observer.observe(document.body,{subtree:true,childList:true,characterData:true});}
+const switcher=document.createElement('div');switcher.id='language-switch';switcher.dir='ltr';switcher.setAttribute('role','group');switcher.setAttribute('aria-label','Language / زبان');switcher.innerHTML='<button type="button" data-lang="fa" lang="fa">فارسی</button><button type="button" data-lang="en" lang="en">English</button>';document.querySelector('header').append(switcher);
+function setLanguage(value){observer.disconnect();lang=value;try{localStorage.setItem(key,lang)}catch(_){}document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';document.documentElement.dataset.language=lang;for(const b of switcher.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.lang===lang));walk(document.documentElement);observe();}
+switcher.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b)setLanguage(b.dataset.lang);});setLanguage(lang);
+})();
+</script></body>
+</html>

@@ -1,0 +1,14 @@
+MINI-TCP ULTIMATE V12 | VIRTUAL NETWORK OS
+
+1. Extract the entire ZIP into a new folder. Open it in VS Code.
+2. If required: python -m pip install -r requirements.txt
+3. Run: python lab.py (or double-click START_LAB.bat).
+4. Open Studio / University Test Center and choose Run all 14 for official tests.
+5. Open Mission / Regression Center for the nine suites (77 automated checks).
+6. For V12 backend checks: python verify_world.py
+7. For regression orchestration: python verify_mission.py --regression
+8. For separate CLI sender/receiver: python receiver.py in terminal 1, python sender.py in terminal 2.
+
+All 48 modules use one browser dashboard. Keep the terminal running.
+README.md contains setup, team and assignment documentation.
+V12_VALIDATION.txt records tests and limitations.
